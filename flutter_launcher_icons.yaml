@@ -1,0 +1,15 @@
+# Génère l'icône de l'application (Android, iPhone, web) à partir de l'image
+# du sac doré. Lancer : dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icone/icone_app.png"
+  remove_alpha_ios: true
+  min_sdk_android: 21
+  adaptive_icon_background: "#010803"
+  adaptive_icon_foreground: "assets/icone/icone_app_avant_plan.png"
+  web:
+    generate: true
+    image_path: "assets/icone/icone_app.png"
+    background_color: "#010803"
+    theme_color: "#032819"

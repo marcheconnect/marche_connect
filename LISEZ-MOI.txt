@@ -1,0 +1,13 @@
+MARCHE_CONNECT - DESIGN VERT + NOUVEAU PANNEAU D'ACCUEIL
+
+Decompressez ce zip dans le dossier du projet (celui qui contient pubspec.yaml),
+repondez "Remplacer", puis :
+   flutter pub get
+   flutter analyze
+   flutter run
+
+Fichiers :
+  lib/core/design/fond_decoratif.dart ................ fond anime VERT
+  lib/features/vitrine/widgets/en_tete_accueil.dart .. grand panneau d'accueil
+  lib/main.dart ...................................... fond de secours vert
+  assets/images/sac_marque.png ....................... sac du logo (fond transparent)

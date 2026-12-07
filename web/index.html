@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <!--
+    Adresse de base de la PWA, remplacée par la valeur de `--base-href`
+    lors de `flutter build web` (par défaut « / »).
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- =============================================================
+       SÉCURITÉ : HTTPS OBLIGATOIRE
+       upgrade-insecure-requests : le navigateur transforme toute
+       adresse http:// demandée par la page en https://.
+       (La redirection http → https et l'en-tête HSTS se règlent chez
+       l'hébergeur : voir web/_headers et docs/SECURITE.md.)
+       ============================================================= -->
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+
+  <!-- =============================================================
+       RÉFÉRENCEMENT (Google, Bing…)
+       Titre : ~60 caractères max · Description : ~155 caractères max.
+       Chaque écran met ensuite à jour le titre et la description
+       (voir lib/core/widgets/meta_page.dart).
+       ============================================================= -->
+  <title>MARCHÉ_CONNECT · Les marchés d'Abidjan livrés chez vous</title>
+  <meta name="description" content="Commandez auprès des étals des marchés de Cocody, Abobo, Adjamé et Treichville : prix affichés, paiement Wave ou Mobile Money, livraison ou retrait.">
+  <meta name="keywords" content="marché Abidjan, livraison Abidjan, courses en ligne, Wave, Orange Money, MTN MoMo, Cocody, Abobo, Adjamé, Treichville, vivriers, attiéké">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://marche-connect.ci/">
+
+  <!-- =============================================================
+       APERÇUS DE PARTAGE (WhatsApp, Facebook, LinkedIn, X…)
+       Ces applis lisent CE fichier sans exécuter l'application : c'est
+       ce qui s'affiche quand un commerçant partage le lien de son étal
+       dans son statut WhatsApp.
+       Image : 1200 × 630 px, à créer (web/icons/partage.png).
+       ============================================================= -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MARCHÉ_CONNECT">
+  <meta property="og:locale" content="fr_CI">
+  <meta property="og:title" content="MARCHÉ_CONNECT · Les marchés d'Abidjan livrés chez vous">
+  <meta property="og:description" content="Prix affichés, paiement Mobile Money, livraison ou retrait. Commandez auprès de votre étal préféré, même sans installer d'application.">
+  <meta property="og:url" content="https://marche-connect.ci/">
+  <meta property="og:image" content="https://marche-connect.ci/icons/partage.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Étal coloré d'un marché d'Abidjan avec le logo MARCHÉ_CONNECT">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MARCHÉ_CONNECT · Les marchés d'Abidjan livrés chez vous">
+  <meta name="twitter:description" content="Prix affichés, paiement Mobile Money, livraison ou retrait.">
+  <meta name="twitter:image" content="https://marche-connect.ci/icons/partage.png">
+
+  <!-- Couleur de la barre du navigateur sur mobile (orange de la marque) -->
+  <meta name="theme-color" content="#FF8A1F">
+
+  <!-- iOS : installation sur l'écran d'accueil -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="MarchéConnect">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+
+  <!-- Icône de l'onglet (favicon) : .ico pour les anciens navigateurs,
+       .png pour les autres. Le logo MARCHÉ_CONNECT (panier + pastille verte). -->
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="favicon.png">
+
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!-- Texte lu par les moteurs de recherche et affiché si JavaScript
+       est désactivé (l'application Flutter le remplace au démarrage). -->
+  <noscript>
+    <h1>MARCHÉ_CONNECT</h1>
+    <p>Commandez auprès des étals des marchés de Cocody, Abobo, Adjamé et
+       Treichville : prix affichés, paiement Wave ou Mobile Money,
+       livraison ou retrait. Activez JavaScript pour utiliser l'application.</p>
+  </noscript>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

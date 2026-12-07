@@ -1,0 +1,253 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================================================
+    // FONCTIONS DE SÉCURITÉ
+    // =====================================================
+
+    function estConnecte() {
+      return request.auth != null;
+    }
+
+    function estSonProfil(userId) {
+      return estConnecte()
+        && request.auth.uid == userId;
+    }
+
+    function profilExiste(userId) {
+      return exists(
+        /databases/$(database)/documents/utilisateurs/$(userId)
+      );
+    }
+
+    function estCommercant(userId) {
+      return profilExiste(userId)
+        && get(
+          /databases/$(database)/documents/utilisateurs/$(userId)
+        ).data.role == 'commercant';
+    }
+
+    function estProprietaire(etalId) {
+      return estConnecte()
+        && exists(
+          /databases/$(database)/documents/etals/$(etalId)
+        )
+        && get(
+          /databases/$(database)/documents/etals/$(etalId)
+        ).data.proprietaireUid == request.auth.uid;
+    }
+
+    function champsProfilValides(data) {
+      return data.keys().hasAll([
+          'id',
+          'telephone',
+          'email',
+          'nom',
+          'role',
+          'commune',
+          'etalId'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'telephone',
+          'email',
+          'nom',
+          'role',
+          'commune',
+          'etalId'
+        ])
+        && data.id is string
+        && data.telephone is string
+        && data.nom is string
+        && data.nom.size() > 0
+        && data.role in ['client', 'commercant']
+        && (data.email == null || data.email is string)
+        && (data.commune == null || data.commune is string)
+        && (data.etalId == null || data.etalId is string);
+    }
+
+    function categoriesValides(categories) {
+      return categories is list
+        && categories.size() > 0
+        && categories.size() <= 14
+        && categories.hasOnly([
+          'legumes',
+          'fruits',
+          'vivriers',
+          'poissonViande',
+          'platsCuisines',
+          'epicerie',
+          'pagnes',
+          'beaute',
+          'autres',
+          'vetements',
+          'chaussures',
+          'accessoires',
+          'maison',
+          'electronique'
+        ]);
+    }
+
+    function donneesEtalValides(data, etalId) {
+      return data.keys().hasAll([
+          'id',
+          'proprietaireUid',
+          'nom',
+          'nomCommercant',
+          'telephone',
+          'marche',
+          'commune',
+          'emplacement',
+          'categories',
+          'photoUrl',
+          'noteMoyenne',
+          'nombreAvis',
+          'misEnAvant',
+          'ouvert',
+          'enSolde',
+          'remiseSolde'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'proprietaireUid',
+          'nom',
+          'nomCommercant',
+          'telephone',
+          'marche',
+          'commune',
+          'emplacement',
+          'categories',
+          'photoUrl',
+          'noteMoyenne',
+          'nombreAvis',
+          'misEnAvant',
+          'ouvert',
+          'enSolde',
+          'remiseSolde'
+        ])
+        && data.id == etalId
+        && data.proprietaireUid == request.auth.uid
+        && data.nom is string
+        && data.nom.size() > 0
+        && data.nomCommercant is string
+        && data.telephone is string
+        && data.marche is string
+        && data.commune is string
+        && data.emplacement is string
+        && categoriesValides(data.categories)
+        && (data.photoUrl == null || data.photoUrl is string)
+        && data.noteMoyenne == 0
+        && data.nombreAvis == 0
+        && data.misEnAvant == false
+        && data.ouvert == true
+        && data.enSolde == false
+        && data.remiseSolde == null;
+    }
+
+    // =====================================================
+    // UTILISATEURS
+    // =====================================================
+
+    match /utilisateurs/{userId} {
+
+      allow create: if estSonProfil(userId)
+        && champsProfilValides(request.resource.data)
+        && request.resource.data.id == userId
+        && request.resource.data.etalId == null;
+
+      allow get: if estSonProfil(userId);
+
+      allow list: if false;
+
+      allow update: if estSonProfil(userId)
+        && champsProfilValides(request.resource.data)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly([
+               'nom',
+               'telephone',
+               'email',
+               'commune',
+               'etalId'
+             ])
+        && (
+          request.resource.data.etalId == resource.data.etalId
+          ||
+          (
+            request.resource.data.etalId is string
+            && getAfter(
+              /databases/$(database)/documents/etals/$(request.resource.data.etalId)
+            ).data.proprietaireUid == request.auth.uid
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // =====================================================
+    // ÉTALS
+    // =====================================================
+
+    match /etals/{etalId} {
+
+      allow get, list: if true;
+
+      allow create: if estConnecte()
+        && estCommercant(request.auth.uid)
+        && donneesEtalValides(request.resource.data, etalId)
+        && getAfter(
+          /databases/$(database)/documents/utilisateurs/$(request.auth.uid)
+        ).data.etalId == etalId;
+
+      // Modification réservée au propriétaire.
+      allow update: if estConnecte()
+        && resource.data.proprietaireUid == request.auth.uid
+        && estProprietaire(etalId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.proprietaireUid == resource.data.proprietaireUid
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly([
+               'nom',
+               'marche',
+               'commune',
+               'telephone',
+               'emplacement',
+               'categories',
+               'photoUrl',
+               'ouvert',
+               'enSolde',
+               'remiseSolde'
+             ])
+        && request.resource.data.nom is string
+        && request.resource.data.nom.size() > 0
+        && request.resource.data.marche is string
+        && request.resource.data.commune is string
+        && request.resource.data.telephone is string
+        && request.resource.data.emplacement is string
+        && categoriesValides(request.resource.data.categories)
+        && (request.resource.data.photoUrl == null
+            || request.resource.data.photoUrl is string)
+        && request.resource.data.ouvert is bool
+        && request.resource.data.enSolde is bool
+        && (
+          request.resource.data.remiseSolde == null
+          || (
+            request.resource.data.remiseSolde is int
+            && request.resource.data.remiseSolde >= 1
+            && request.resource.data.remiseSolde <= 100
+          )
+        )
+        && (
+          request.resource.data.enSolde
+          || request.resource.data.remiseSolde == null
+        );
+
+      allow delete: if false;
+    }
+  }
+}

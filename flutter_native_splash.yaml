@@ -1,0 +1,10 @@
+# Écran de démarrage natif : le sac doré sur fond vert très sombre,
+# affiché par le téléphone avant même que l'application s'ouvre.
+# Lancer : dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#010803"
+  image: assets/icone/splash_logo.png
+  android_12:
+    color: "#010803"
+    image: assets/icone/splash_logo_android12.png
+  web: false

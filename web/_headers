@@ -1,0 +1,19 @@
+# =====================================================================
+#  web/_headers : en-têtes de sécurité envoyés par l'hébergeur
+#  Format lu par Netlify et Cloudflare Pages (copié tel quel dans
+#  build/web/ par « flutter build web »). Autre hébergeur : recopier ces
+#  en-têtes dans sa configuration (voir docs/SECURITE.md).
+# =====================================================================
+/*
+  # HTTPS OBLIGATOIRE pendant 1 an, sous-domaines compris (HSTS).
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  # Toute adresse http:// demandée par la page passe en https://.
+  Content-Security-Policy: upgrade-insecure-requests
+  # Empêche d'afficher l'application dans un cadre d'un autre site.
+  X-Frame-Options: DENY
+  # Le navigateur ne devine pas le type des fichiers.
+  X-Content-Type-Options: nosniff
+  # N'envoie que le nom du site (pas l'adresse complète) aux autres sites.
+  Referrer-Policy: strict-origin-when-cross-origin
+  # Caméra et position : seulement pour MARCHÉ_CONNECT lui-même.
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=()
