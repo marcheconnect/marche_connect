@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../core/firebase_pret.dart';
 import '../models/models.dart';
 import 'etal_repository.dart';
 
@@ -10,11 +11,17 @@ class FirebaseEtalRepository implements EtalRepository {
   FirebaseEtalRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+  })  : _firestoreDonne = firestore,
+        _authDonne = auth;
 
-  final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
+  // Rien n'est touché à la construction : Firebase peut encore être en
+  // train de démarrer (l'écran de lancement est déjà affiché).
+  final FirebaseFirestore? _firestoreDonne;
+  final FirebaseAuth? _authDonne;
+
+  FirebaseFirestore get _firestore =>
+      _firestoreDonne ?? FirebaseFirestore.instance;
+  FirebaseAuth get _auth => _authDonne ?? FirebaseAuth.instance;
 
   CollectionReference<Map<String, dynamic>> get _etals =>
       _firestore.collection('etals');
@@ -119,6 +126,7 @@ class FirebaseEtalRepository implements EtalRepository {
     Rayon? rayon,
     bool soldesSeulement = false,
   }) async {
+    await assurerFirebase();
     final snapshot = await _etals.get();
 
     final texte = recherche?.trim().toLowerCase() ?? '';
@@ -180,6 +188,7 @@ class FirebaseEtalRepository implements EtalRepository {
 
   @override
   Future<Etal?> trouverEtal(String id) async {
+    await assurerFirebase();
     final doc = await _etals.doc(id).get();
 
     if (!doc.exists || doc.data() == null) {

@@ -22,7 +22,6 @@
 //     client, commerçant, livreur.
 //   - Le bouton ⇄ (changer de profil) n'apparaît qu'à partir de
 //     2 profils créés. On en crée un nouveau ICI.
-//   - Un administrateur n'a pas de profils multiples.
 // =====================================================================
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -46,7 +45,6 @@ IconData iconeProfil(Role r) => switch (r) {
   Role.client => Icons.shopping_bag_outlined,
   Role.commercant => Icons.storefront,
   Role.livreur => Icons.delivery_dining,
-  Role.admin => Icons.admin_panel_settings,
 };
 
 String descriptionProfil(Role r, Utilisateur u) => switch (r) {
@@ -56,7 +54,6 @@ String descriptionProfil(Role r, Utilisateur u) => switch (r) {
         ? 'Créer mon étal et vendre mes produits'
         : 'Gérer mon étal et mes commandes',
   Role.livreur => 'Livrer des commandes près de chez moi',
-  Role.admin => 'Administration',
 };
 
 // ---------------------------------------------------------------------
@@ -313,7 +310,6 @@ class _ParametresScreenState extends ConsumerState<ParametresScreen> {
       );
     }
 
-    final admin = u.role == Role.admin;
     final crees = profilsChangeables.where(u.profils.contains).toList();
     final manquants = profilsChangeables
         .where((p) => !u.profils.contains(p))
@@ -351,7 +347,7 @@ class _ParametresScreenState extends ConsumerState<ParametresScreen> {
           ),
           const SizedBox(height: AppSpacing.l),
 
-          if (!admin) ...[
+          ...[
             // ---------- Mes profils ----------
             Text('Mes profils (${crees.length})', style: textes.titleLarge),
             const SizedBox(height: AppSpacing.xs),

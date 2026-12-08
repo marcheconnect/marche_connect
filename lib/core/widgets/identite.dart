@@ -52,8 +52,8 @@ class LogoMarcheConnect extends StatelessWidget {
   /// Taille du pictogramme ; le texte suit proportionnellement.
   final double taille;
 
-  /// Vrai dans la barre ORANGE du haut : « Marché » en noir, « Connect »
-  /// en vert foncé, pictogramme blanc (il ressort sur l'orange).
+  /// Vrai dans la barre verte du haut : « Marché » en blanc, « Connect »
+  /// en doré, pictogramme blanc (il ressort sur le vert).
   final bool surBarre;
 
   /// Faux pour n'afficher que le pictogramme.
@@ -64,9 +64,7 @@ class LogoMarcheConnect extends StatelessWidget {
     final couleurMarche = surBarre
         ? AppColors.surPrimaire
         : AppColors.primaireFonce;
-    final couleurConnect = surBarre
-        ? AppColors.secondaireFonce
-        : AppColors.secondaire;
+    final couleurConnect = surBarre ? AppColors.or : AppColors.secondaire;
 
     // Semantics : les lecteurs d'écran annoncent « MARCHÉ_CONNECT ».
     // FittedBox (scaleDown) : si la place manque (petit téléphone, boutons
@@ -122,7 +120,7 @@ class _Pictogramme extends StatelessWidget {
       width: taille,
       height: taille,
       decoration: BoxDecoration(
-        // Dans la barre orange, le pictogramme est blanc pour ressortir.
+        // Dans la barre verte, le pictogramme est blanc pour ressortir.
         color: surBarre ? AppColors.blancDrapeau : AppColors.primaire,
         borderRadius: BorderRadius.circular(taille * 0.28),
       ),

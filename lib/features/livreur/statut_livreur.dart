@@ -18,6 +18,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -38,8 +39,11 @@ class StatutLivreurService {
       FirebaseFirestore.instance.collection('livreurs_en_ligne').doc(uid);
 
   /// Mon statut, en direct (vrai = en ligne).
-  static Stream<bool> enLigneEnDirect(String uid) =>
-      _document(uid).snapshots().map((d) => d.data()?['enLigne'] == true);
+  static Stream<bool> enLigneEnDirect(String uid) {
+    // Mode démonstration / tests : le livreur est considéré en ligne.
+    if (Firebase.apps.isEmpty) return Stream.value(true);
+    return _document(uid).snapshots().map((d) => d.data()?['enLigne'] == true);
+  }
 
   /// Passe en ligne ou hors ligne, avec ma position si on la connaît.
   static Future<void> definir({

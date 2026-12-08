@@ -9,18 +9,17 @@
 //  (produit épuisé, nouvelle commande…) durent jusqu'à la fermeture de
 //  l'application, puis tout revient à l'état de départ.
 //
-//  Comptes de démo (code OTP de démo : 123456) :
-//    CLIENTS      0701020304 Awa (Cocody) · 0711223344 Fatou (Cocody)
-//                 0544556677 Serge (Cocody) · 0122334455 Aminata (Abobo)
-//                 0577665544 Salimata (Treichville)
-//    LIVREURS     0102030405 Ibrahim (Adjamé) · 0103040506 Yacouba (Cocody)
-//                 0503040506 Mamadou (Abobo) · 0703040506 Arsène (Treichville)
-//                 0104050607 Drissa (Adjamé) · 0504050607 Christelle (Cocody)
-//    COMMERÇANTS  0505050505 Mariam (Étal de Mariam) · 0566112233 Moussa (Boucherie)
-//                 0177889900 Fanta (Fruits) · 0799001122 Bintou (Épicerie)
-//                 0544332211 Adjoua (Beauté) · 0711009988 Ladji (Maquis)
-//                 0566778899 Ahou (Légumes)
-//    ADMIN        0700000000
+//  Noms de démonstration (affichés sur les étals et les commandes) :
+//    CLIENTS      Awa (Cocody) · Fatou (Cocody) · Serge (Cocody)
+//                 Aminata (Abobo) · Salimata (Treichville)
+//    LIVREURS     Ibrahim (Adjamé) · Yacouba (Cocody) · Mamadou (Abobo)
+//                 Arsène (Treichville) · Drissa (Adjamé) · Christelle (Cocody)
+//    COMMERÇANTS  Mariam (Étal de Mariam) · Moussa (Boucherie)
+//                 Fanta (Fruits) · Bintou (Épicerie)
+//                 Adjoua (Beauté) · Ladji (Maquis) · Ahou (Légumes)
+//
+//  Aucun de ces noms n'est un compte de connexion : les comptes réels
+//  sont créés par les utilisateurs (e-mail + mot de passe).
 //
 //  Contenu : 11 étals (4 communes pilotes), 67 produits, 6 commandes.
 // =====================================================================
@@ -36,7 +35,7 @@ class MockDatabase {
     etals = _etals();
     produits = _produits(now);
     commandes = _commandes(now);
-    litiges = _litiges(now);
+    litiges = _litiges();
   }
 
   // `late` = la variable sera remplie dans le constructeur, juste au-dessus.
@@ -66,21 +65,9 @@ class MockDatabase {
   }
 
   // ===================================================================
-  //  LITIGES : un litige ouvert depuis 30 h (il reste 18 h, ACH-04)
+  //  LITIGES : aucun au départ (plus aucune réclamation de test).
   // ===================================================================
-  static List<Litige> _litiges(DateTime now) => [
-    Litige(
-      id: 'l-1',
-      commandeId: 'c-3',
-      numeroCommande: '209377',
-      nomEtal: 'Pagnes Akissi',
-      nomClient: 'Awa Traoré',
-      montantCommande: 9000,
-      motif: MotifLitige.nonConforme,
-      description: 'Le motif du pagne ne correspond pas à la photo.',
-      creeLe: now.subtract(const Duration(hours: 30)),
-    ),
-  ];
+  static List<Litige> _litiges() => [];
 
   // ===================================================================
   //  UTILISATEURS
@@ -107,12 +94,6 @@ class MockDatabase {
       nom: 'Ibrahim Ouattara',
       role: Role.livreur,
       commune: Commune.adjame,
-    ),
-    const Utilisateur(
-      id: 'u-4',
-      telephone: '0700000000',
-      nom: 'Administrateur',
-      role: Role.admin,
     ),
 
     // ---------------- 4 autres CLIENTS ----------------

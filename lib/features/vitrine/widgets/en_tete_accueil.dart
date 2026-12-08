@@ -208,7 +208,7 @@ class _Haut extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: large ? 400 : box.maxWidth * 0.60,
+                      maxWidth: large ? 400 : box.maxWidth * 0.72,
                     ),
                     child: _Texte(
                       prenom: prenom,
@@ -255,18 +255,22 @@ class _Texte extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _or.withValues(alpha: 0.55)),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.shopping_bag_outlined, size: 14, color: _or),
-              SizedBox(width: 6),
-              Text(
-                'MARCHÉ CONNECT',
-                style: TextStyle(
-                  color: _or,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
+              const Icon(Icons.shopping_bag_outlined, size: 14, color: _or),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  'MARCHÉ CONNECT',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _or,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.5,
+                  ),
                 ),
               ),
             ],

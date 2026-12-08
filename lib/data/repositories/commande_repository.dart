@@ -56,4 +56,8 @@ abstract interface class CommandeRepository {
   /// Renvoie la commande passée à « Livrée », ou `null` si le QR
   /// ne correspond à aucune commande remettable.
   Future<Commande?> validerRemise(String contenuQrOuNumero);
+
+  /// Le client confirme avoir reçu sa commande (« J'ai reçu ma commande »).
+  /// La commande reste « Livrée » mais le commerçant voit la confirmation.
+  Future<Commande> confirmerReception(String commandeId);
 }

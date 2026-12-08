@@ -20,6 +20,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/firebase_pret.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/livraisons_service.dart';
 import '../../data/repositories/notifications_service.dart';
@@ -51,6 +52,24 @@ final disponiblesBrutesProvider = StreamProvider.autoDispose<List<Commande>>((
 ) {
   final livreurId = ref.watch(sessionProvider.select((u) => u?.id));
   if (livreurId == null) return Stream.value(const <Commande>[]);
+
+  // Mode démonstration / tests : les courses viennent de la base de démo,
+  // toutes communes confondues.
+  if (!firebasePrete) {
+    final repo = ref.read(commandeRepositoryProvider);
+    return Stream.fromFuture(
+      Future.wait([
+        for (final commune in Commune.values) repo.commandesDisponibles(commune),
+      ]).then((listes) {
+        final parId = <String, Commande>{
+          for (final liste in listes)
+            for (final commande in liste) commande.id: commande,
+        };
+        return parId.values.toList();
+      }),
+    );
+  }
+
   return ref.watch(livraisonsServiceProvider).disponiblesEnDirect();
 });
 
@@ -149,9 +168,11 @@ class LivreurActions {
   Future<bool> accepter(Commande commande) async {
     final livreur = _ref.read(sessionProvider);
     if (livreur == null) return false;
-    final acceptee = await _ref
-        .read(livraisonsServiceProvider)
-        .accepter(commande.id);
+    final acceptee = firebasePrete
+        ? await _ref.read(livraisonsServiceProvider).accepter(commande.id)
+        : await _ref
+              .read(commandeRepositoryProvider)
+              .accepterLivraison(commande.id, livreur.id);
     _ref.invalidate(missionsProvider); // recharge « Mes courses »
 
     if (acceptee != null) {

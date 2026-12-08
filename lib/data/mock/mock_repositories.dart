@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/commande_repository.dart';
 import '../repositories/etal_repository.dart';
+import '../repositories/litige_repository.dart';
 import '../repositories/produit_repository.dart';
 import 'mock_data.dart';
 
@@ -577,4 +578,125 @@ class MockCommandeRepository implements CommandeRepository {
 
   List<Commande> _plusRecentesDabord(Iterable<Commande> commandes) =>
       commandes.toList()..sort((a, b) => b.creeLe.compareTo(a.creeLe));
+
+  @override
+  Future<Commande> confirmerReception(String commandeId) async {
+    await _db.reseau(latence);
+
+    final index = _db.commandes.indexWhere((c) => c.id == commandeId);
+
+    if (index == -1) {
+      throw StateError('Commande introuvable : $commandeId');
+    }
+
+    final commande = _db.commandes[index];
+
+    if (commande.statut != StatutCommande.livree) {
+      throw StateError('La commande doit être livrée avant confirmation.');
+    }
+
+    final confirmee = commande.copyWith(
+      receptionConfirmee: true,
+      receptionConfirmeeLe: DateTime.now(),
+    );
+
+    _db.commandes[index] = confirmee;
+    return confirmee;
+  }
+}
+
+// =====================================================================
+//  RÉCLAMATIONS (version mémoire, pour les tests)
+// =====================================================================
+
+class MockLitigeRepository implements LitigeRepository {
+  MockLitigeRepository(this._db, {this.latence = latenceParDefaut});
+
+  final MockDatabase _db;
+  final Duration latence;
+
+  @override
+  Future<Litige> signaler({
+    required Commande commande,
+    required MotifLitige motif,
+    String description = '',
+  }) async {
+    await _db.reseau(latence);
+    if (commande.statut != StatutCommande.livree) {
+      throw StateError(
+        'Seule une commande livrée peut faire l\'objet d\'un litige.',
+      );
+    }
+    final litige = Litige(
+      id: 'l-${_db.litiges.length + 1}',
+      commandeId: commande.id,
+      etalId: commande.etalId,
+      numeroCommande: commande.numero,
+      nomEtal: commande.nomEtal,
+      nomClient: commande.nomClient,
+      telephoneClient: commande.telephoneClient,
+      montantCommande: commande.total,
+      motif: motif,
+      description: description.trim(),
+      creeLe: DateTime.now(),
+    );
+    _db.litiges.add(litige);
+    return litige;
+  }
+
+  @override
+  Future<Litige?> litigeDeLaCommande(String commandeId) async {
+    await _db.reseau(latence);
+    return _db.litiges.where((l) => l.commandeId == commandeId).firstOrNull;
+  }
+
+  @override
+  Future<List<Litige>> listerLitigesDeLEtal(
+    String etalId, {
+    StatutLitige? statut,
+  }) async {
+    await _db.reseau(latence);
+    final liste = _db.litiges
+        .where(
+          (l) =>
+              l.etalId == etalId && (statut == null || l.statut == statut),
+        )
+        .toList()
+      ..sort((a, b) {
+        if (a.estOuvert != b.estOuvert) return a.estOuvert ? -1 : 1;
+        return a.creeLe.compareTo(b.creeLe);
+      });
+    return liste;
+  }
+
+  @override
+  Future<Litige> traiter(
+    String litigeId, {
+    required StatutLitige decision,
+    required String reponse,
+  }) async {
+    await _db.reseau(latence);
+    if (decision == StatutLitige.ouvert) {
+      throw ArgumentError('Décision invalide.');
+    }
+    final i = _db.litiges.indexWhere((l) => l.id == litigeId);
+    if (i == -1) throw StateError('Litige introuvable : $litigeId');
+
+    final traite = _db.litiges[i].copyWith(
+      statut: decision,
+      reponse: reponse.trim(),
+      traiteLe: DateTime.now(),
+    );
+    _db.litiges[i] = traite;
+
+    if (decision == StatutLitige.rembourse) {
+      final j = _db.commandes.indexWhere((c) => c.id == traite.commandeId);
+      if (j != -1) {
+        _db.commandes[j] = _db.commandes[j].copyWith(
+          statutPaiement: StatutPaiement.rembourse,
+        );
+      }
+    }
+    return traite;
+  }
 }

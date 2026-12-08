@@ -379,7 +379,7 @@ abstract final class AppTheme {
         ),
       ),
 
-      // ================= MENU LATÉRAL (back-office sur ordinateur) =================
+      // ================= MENU LATÉRAL (ordinateur, tablette) =================
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.primaireClair,
@@ -431,7 +431,7 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.texte,
-        actionTextColor: AppColors.primaire,
+        actionTextColor: AppColors.or,
         contentTextStyle: const TextStyle(
           fontSize: 15,
           color: AppColors.blancDrapeau,

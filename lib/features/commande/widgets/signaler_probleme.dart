@@ -4,7 +4,7 @@
 //  Affiché sur le ticket d'une commande LIVRÉE :
 //   - pas encore de litige → bouton « Signaler un problème »
 //     → feuille : motif (puces) + précision facultative
-//   - litige existant      → son état et la réponse de l'équipe
+//   - litige existant      → son état et la réponse du commerçant
 // =====================================================================
 
 import 'package:flutter/material.dart';
@@ -31,7 +31,12 @@ class SignalerProbleme extends ConsumerWidget {
     if (envoye == true && context.mounted) {
       ref.invalidate(litigeDeCommandeProvider(commande.id));
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Signalement envoyé. Réponse sous 48 h.')),
+        const SnackBar(
+          content: Text(
+            'Réclamation envoyée au commerçant de l\'étal '
+            '(réponse sous 48 h).',
+          ),
+        ),
       );
     }
   }
@@ -178,7 +183,7 @@ class _FeuilleSignalementState extends ConsumerState<_FeuilleSignalement> {
             ),
           ),
           const SizedBox(height: AppSpacing.s),
-          Text('Notre équipe vous répond sous 48 h.', style: textes.bodySmall),
+          Text('Le commerçant vous répond sous 48 h.', style: textes.bodySmall),
           const SizedBox(height: AppSpacing.m),
           FilledButton(
             // Bouton grisé tant qu'aucun motif n'est choisi.

@@ -1,44 +1,47 @@
 // =====================================================================
-//  ecran_demarrage.dart : PAGE DE CHARGEMENT AVANT D'ENTRER DANS L'APPLI
+//  ecran_demarrage.dart : PREMIER ÉCRAN (photo plein écran + chargement)
 //
 //   ┌──────────────────────────────────────┐
-//   │                                      │
-//   │     (sac doré + « Marché Connect »)  │  ← image de marque, fondue
-//   │     Acheter • Vendre • Connectez-vous│     dans un fond vert très sombre
-//   │                                      │
-//   │      ▬▬▬▬▬▬▬▬▬▬░░░░░░  Chargement…   │  ← barre dorée
+//   │   (même photo, floutée : remplit      │
+//   │    tout l'écran, y compris les zones  │
+//   │    vides autour de l'image carrée)    │
+//   │   ┌──────────────────────────────┐    │
+//   │   │  la photo, ENTIÈRE et NETTE  │    │  ← rien n'est coupé
+//   │   └──────────────────────────────┘    │
+//   │        ▬▬▬▬▬▬▬░░░░░░░░               │  ← barre dorée
+//   │             Chargement…              │
 //   └──────────────────────────────────────┘
 //
-//  - Affichée une seule fois, au lancement, pendant environ 2,6 secondes,
-//    puis elle disparaît en fondu et laisse voir l'application.
-//  - L'image est assets/images/marque_chargement.jpg. Si elle est absente,
-//    un simple texte la remplace : l'application démarre quand même.
-//  - Si le téléphone a désactivé les animations (réglage d'accessibilité),
-//    la page est plus courte et sans mouvement.
+//  - Affichée une seule fois au lancement, 3 secondes, puis fondu
+//    vers l'application. La barre ne démarre qu'une fois la photo affichée.
+//  - La photo occupe toute la largeur et reste entièrement visible
+//    (BoxFit.contain) : aucun recadrage, aucun masque. Le reste de l'écran
+//    est rempli par la même photo, floutée et assombrie, qui respire
+//    lentement (zoom avant/arrière + halo doré) pour donner vie au fond.
+//  - Si l'image est introuvable, un fond vert sombre + la barre restent :
+//    l'application démarre quand même.
+//  - Mouvement réduit (accessibilité) : chargement plus court, fond fixe.
 // =====================================================================
 
-import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
-/// Image de marque (à placer dans assets/images/).
-const String _imageMarque = 'assets/images/marque_chargement.jpg';
-
-const Color _fondSombre = Color(0xFF010803);
-const Color _vertProfond = Color(0xFF06331D);
+const String _imageDemarrage = 'assets/images/marque_chargement.jpg';
+const Color _fond = Color(0xFF04120A);
 const Color _or = Color(0xFFF2B01E);
 
 class AvecEcranDemarrage extends StatefulWidget {
   const AvecEcranDemarrage({
     super.key,
     required this.child,
-    this.duree = const Duration(milliseconds: 2600),
+    this.duree = const Duration(seconds: 3),
   });
 
-  /// L'application, affichée sous la page de chargement.
+  /// L'application, préparée sous la photo pendant le chargement.
   final Widget child;
 
-  /// Durée d'affichage de la page de chargement.
+  /// Durée de la barre de chargement.
   final Duration duree;
 
   @override
@@ -47,52 +50,61 @@ class AvecEcranDemarrage extends StatefulWidget {
 
 class _AvecEcranDemarrageState extends State<AvecEcranDemarrage>
     with TickerProviderStateMixin {
-  late final AnimationController _entree = AnimationController(
+  late final AnimationController _progression =
+      AnimationController(vsync: this, duration: widget.duree);
+
+  // Le fond flouté « respire » pendant tout l'écran de chargement.
+  late final AnimationController _ambiance = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(seconds: 12),
   );
-  late final AnimationController _progression = AnimationController(
-    vsync: this,
-    duration: widget.duree,
+  late final Animation<double> _flottement = CurvedAnimation(
+    parent: _ambiance,
+    curve: Curves.easeInOut,
   );
 
-  bool _lance = false;
-  bool _visible = true; // la page est-elle encore dans l'arbre ?
-  bool _sortie = false; // fondu de sortie en cours
+  bool _demarre = false;
+  bool _imagePrete = false;
+  bool _sortie = false;
+  bool _visible = true;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_lance) return;
-    _lance = true;
+  void initState() {
+    super.initState();
+    // Dès la première image, la barre avance : l'écran de lancement est
+    // vivant tout de suite. La photo, elle, s'affiche dès qu'elle est
+    // décodée (quelques millisecondes plus tard).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _progression.duration = const Duration(milliseconds: 1200);
+      } else {
+        _ambiance.repeat(reverse: true);
+      }
 
-    final reduit = MediaQuery.disableAnimationsOf(context);
-    if (reduit) {
-      _entree.value = 1;
-      _progression.duration = const Duration(milliseconds: 700);
-    }
+      precacheImage(
+        const AssetImage(_imageDemarrage),
+        context,
+        onError: (_, _) {},
+      ).whenComplete(() {
+        if (mounted) setState(() => _imagePrete = true);
+      });
 
-    // On charge l'image AVANT de démarrer : pas de clignotement.
-    // Si elle est introuvable, on démarre quand même.
-    precacheImage(
-      const AssetImage(_imageMarque),
-      context,
-      onError: (_, _) {},
-    ).whenComplete(_demarrer);
-  }
-
-  void _demarrer() {
-    if (!mounted) return;
-    if (!_entree.isCompleted) _entree.forward();
-    _progression.forward().whenComplete(() {
-      if (mounted) setState(() => _sortie = true);
+      _demarrer();
     });
   }
 
+  void _demarrer() {
+    if (!mounted || _demarre) return;
+    _demarre = true;
+    _progression.forward().whenComplete(() {
+      if (mounted) setState(() => _sortie = true);
+    });  }
+
   @override
   void dispose() {
-    _entree.dispose();
     _progression.dispose();
+    _ambiance.dispose();
     super.dispose();
   }
 
@@ -108,12 +120,20 @@ class _AvecEcranDemarrageState extends State<AvecEcranDemarrage>
               ignoring: _sortie,
               child: AnimatedOpacity(
                 opacity: _sortie ? 0 : 1,
-                duration: const Duration(milliseconds: 450),
+                duration: const Duration(milliseconds: 400),
                 curve: Curves.easeOut,
                 onEnd: () {
-                  if (_sortie && mounted) setState(() => _visible = false);
+                  if (_sortie && mounted) {
+                    // Le fondu est terminé : plus rien à animer.
+                    _ambiance.stop();
+                    setState(() => _visible = false);
+                  }
                 },
-                child: _Page(entree: _entree, progression: _progression),
+                child: _Ecran(
+                  imagePrete: _imagePrete,
+                  progression: _progression,
+                  ambiance: _flottement,
+                ),
               ),
             ),
           ),
@@ -122,11 +142,18 @@ class _AvecEcranDemarrageState extends State<AvecEcranDemarrage>
   }
 }
 
-class _Page extends StatelessWidget {
-  const _Page({required this.entree, required this.progression});
+class _Ecran extends StatelessWidget {
+  const _Ecran({
+    required this.imagePrete,
+    required this.progression,
+    required this.ambiance,
+  });
 
-  final Animation<double> entree;
+  final bool imagePrete;
   final Animation<double> progression;
+
+  /// Va-et-vient lent (0 → 1 → 0) du décor flouté.
+  final Animation<double> ambiance;
 
   @override
   Widget build(BuildContext context) {
@@ -134,109 +161,144 @@ class _Page extends StatelessWidget {
 
     return Material(
       type: MaterialType.transparency,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -0.15),
-            radius: 1.15,
-            colors: [_vertProfond, _fondSombre],
-          ),
-        ),
-        child: Stack(
-          children: [
-            // ---------- L'image de marque, fondue dans le décor ----------
-            Positioned.fill(
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final cote = math.min(box.maxWidth, box.maxHeight * 0.8);
-                  return Center(
-                    child: FadeTransition(
-                      opacity: entree,
-                      child: ScaleTransition(
-                        scale: Tween<double>(begin: 0.93, end: 1).animate(
-                          CurvedAnimation(
-                            parent: entree,
-                            curve: Curves.easeOutCubic,
-                          ),
-                        ),
-                        child: SizedBox.square(
-                          dimension: cote,
-                          child: const _ImageFondue(),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(color: _fond),
 
-            // ---------- Barre de chargement dorée ----------
-            Positioned(
-              left: 56,
-              right: 56,
-              bottom: 44 + bas,
-              child: AnimatedBuilder(
-                animation: progression,
-                builder: (context, _) => Column(
-                  mainAxisSize: MainAxisSize.min,
+          // ---------- La photo : entière et nette, fond flouté autour ----------
+          if (imagePrete)
+            Positioned.fill(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOut,
+                builder: (context, valeur, enfant) =>
+                    Opacity(opacity: valeur, child: enfant),
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: Curves.easeInOut.transform(progression.value),
-                        minHeight: 4,
-                        backgroundColor: Colors.white12,
-                        valueColor: const AlwaysStoppedAnimation<Color>(_or),
+                  // Ambiance : la même photo, floutée, remplit tout l'écran.
+                  // Elle zoome et glisse lentement, en boucle : le fond est
+                  // vivant dès l'ouverture de l'application.
+                  AnimatedBuilder(
+                    animation: ambiance,
+                    builder: (context, enfant) => Transform.scale(
+                      scale: 1.14 + 0.08 * ambiance.value,
+                      alignment: Alignment.center,
+                      child: Transform.translate(
+                        offset: Offset(-10 + 20 * ambiance.value, -6),
+                        child: enfant,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Chargement…',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
-                        letterSpacing: 0.6,
+                    child: ImageFiltered(
+                      imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+                      child: Image.asset(
+                        _imageDemarrage,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.low,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
                     ),
+                  ),
+                  const ColoredBox(color: Color(0x59000000)),
+
+                  // Halo doré qui pulse doucement sur le décor.
+                  AnimatedBuilder(
+                    animation: ambiance,
+                    builder: (context, _) => DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: const Alignment(0, 0.1),
+                          radius: 0.95,
+                          colors: [
+                            _or.withValues(
+                              alpha: 0.05 + 0.06 * ambiance.value,
+                            ),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // La photo elle-même, sans recadrage, rendue nette.
+                  // Ses bords haut et bas se fondent dans le décor flouté.
+                  Center(
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (zone) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.white,
+                          Colors.white,
+                          Colors.transparent,
+                        ],
+                        stops: [0.0, 0.09, 0.91, 1.0],
+                      ).createShader(zone),
+                      child: Image.asset(
+                        _imageDemarrage,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
                   ],
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
-/// L'image dont les bords s'estompent : les coins colorés de l'illustration
-/// disparaissent et elle se fond dans le fond vert sombre.
-class _ImageFondue extends StatelessWidget {
-  const _ImageFondue();
-
-  @override
-  Widget build(BuildContext context) {
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (zone) => const RadialGradient(
-        radius: 0.72,
-        colors: [Colors.white, Colors.white, Colors.transparent],
-        stops: [0.0, 0.62, 1.0],
-      ).createShader(zone),
-      child: Image.asset(
-        _imageMarque,
-        fit: BoxFit.contain,
-        errorBuilder: (context, erreur, trace) => const Center(
-          child: Text(
-            'MARCHÉ_CONNECT',
-            style: TextStyle(
-              color: _or,
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.5,
+          // ---------- Barre de chargement dorée, posée sur la photo ----------
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 40 + bas,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 180,
+                    child: AnimatedBuilder(
+                      animation: progression,
+                      builder: (context, _) => ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: LinearProgressIndicator(
+                          value: Curves.easeInOut.transform(progression.value),
+                          minHeight: 5,
+                          backgroundColor: Colors.black26,
+                          valueColor:
+                              const AlwaysStoppedAnimation<Color>(_or),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  AnimatedBuilder(
+                    animation: progression,
+                    builder: (context, _) => Text(
+                      'Chargement… ${(progression.value * 100).round()} %',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        letterSpacing: 0.6,
+                        shadows: [
+                          Shadow(blurRadius: 8, color: Colors.black87),
+                          Shadow(blurRadius: 2, color: Colors.black54),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

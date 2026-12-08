@@ -28,16 +28,9 @@ class Utilisateur {
   final Commune? commune;
   final String? etalId;
 
-  /// Les profils RÉELLEMENT créés sur ce compte :
-  /// - le profil actif en fait toujours partie ;
-  /// - on n'est « client » (ou commerçant, ou livreur) que si on a créé
-  ///   ce profil ;
-  /// - un administrateur n'a qu'un seul profil.
-  /// Le bouton ⇄ n'apparaît que s'il y en a au moins 2.
-  Set<Role> get profils {
-    if (role == Role.admin) return {Role.admin};
-    return {role, ...roles.where((r) => r != Role.admin)};
-  }
+  /// Les profils RÉELLEMENT créés sur ce compte : le profil actif en fait
+  /// toujours partie. Le bouton ⇄ n'apparaît qu'à partir de 2 profils.
+  Set<Role> get profils => {role, ...roles};
 
   String get telephoneFormate {
     final buffer = StringBuffer();
@@ -75,17 +68,26 @@ class Utilisateur {
       telephone: json['telephone'] as String? ?? '',
       email: json['email'] as String?,
       nom: json['nom'] as String,
-      role: Role.values.byName(json['role'] as String),
+      role: _roleDepuis(json['role'] as String?),
       // Anciens comptes : pas de liste « roles » → ensemble vide.
       roles: {
         for (final r in (json['roles'] as List? ?? const []))
-          Role.values.byName(r as String),
+          _roleDepuis(r as String?),
       },
       commune: json['commune'] == null
           ? null
           : Commune.values.byName(json['commune'] as String),
       etalId: json['etalId'] as String?,
     );
+  }
+
+  /// Profil lu dans Firestore. Un rôle inconnu (ancien « admin »…) devient
+  /// client : l'application ne plante jamais sur un profil obsolète.
+  static Role _roleDepuis(String? nom) {
+    for (final role in Role.values) {
+      if (role.name == nom) return role;
+    }
+    return Role.client;
   }
 
   Map<String, dynamic> toJson() => {

@@ -11,7 +11,7 @@
 //  Règles :
 //   1. Pages publiques : tout le monde (consultation sans compte, UX-01).
 //   2. Paiement / Mes commandes : il faut être connecté.
-//   3. /commercant, /livreur, /admin : il faut le BON rôle.
+//   3. /commercant, /livreur : il faut le BON rôle.
 //   4. Déjà connecté et on ouvre /connexion → on va à son accueil.
 //
 //  Après connexion, l'utilisateur revient là où il allait grâce au
@@ -26,7 +26,6 @@ String accueilDuRole(Role role) => switch (role) {
   Role.client => Routes.etals,
   Role.commercant => Routes.commercant,
   Role.livreur => Routes.livreur,
-  Role.admin => Routes.admin,
 };
 
 /// Vrai si `chemin` est `prefixe` ou une sous-page de `prefixe`.
@@ -45,9 +44,7 @@ String destinationApresConnexion(Utilisateur utilisateur, String? retour) {
   final accueil = accueilDuRole(role);
   final retourAdapte =
       retour != null &&
-      (role == Role.client ||
-          role == Role.admin ||
-          _sousLe(Uri.parse(retour).path, accueil));
+      (role == Role.client || _sousLe(Uri.parse(retour).path, accueil));
   return retourAdapte ? retour : accueil;
 }
 
@@ -82,13 +79,11 @@ String? calculerRedirection(Utilisateur? utilisateur, Uri uri) {
   final espaces = {
     Routes.commercant: Role.commercant,
     Routes.livreur: Role.livreur,
-    Routes.admin: Role.admin,
   };
   for (final MapEntry(key: prefixe, value: roleRequis) in espaces.entries) {
     if (_sousLe(chemin, prefixe)) {
       if (!connecte) return versConnexion();
-      // Un administrateur peut tout voir ; les autres seulement leur espace.
-      if (utilisateur.role == roleRequis || utilisateur.role == Role.admin) {
+      if (utilisateur.role == roleRequis) {
         return null;
       }
       return accueilDuRole(utilisateur.role);

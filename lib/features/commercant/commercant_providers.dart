@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/providers.dart';
 import '../auth/session_provider.dart';
+import '../commande/commande_providers.dart';
 import '../vitrine/vitrine_providers.dart';
 
 /// Identifiant de l'étal du commerçant connecté (null pour les autres rôles).
@@ -49,6 +50,21 @@ final commandesRecuesProvider = FutureProvider.autoDispose<List<Commande>>((
 final nbCommandesEnAttenteProvider = Provider.autoDispose<int>((ref) {
   final liste = ref.watch(commandesRecuesProvider).value ?? [];
   return liste.where((c) => c.statut == StatutCommande.enAttente).length;
+});
+
+/// Réclamations reçues par MON étal (seul le commerçant les voit).
+final reclamationsEtalProvider = FutureProvider.autoDispose<List<Litige>>((
+  ref,
+) async {
+  final id = ref.watch(monEtalIdProvider);
+  if (id == null) return [];
+  return ref.watch(litigeRepositoryProvider).listerLitigesDeLEtal(id);
+});
+
+/// Nombre de réclamations encore ouvertes (pastille de l'onglet).
+final nbReclamationsOuvertesProvider = Provider.autoDispose<int>((ref) {
+  final liste = ref.watch(reclamationsEtalProvider).value ?? [];
+  return liste.where((l) => l.estOuvert).length;
 });
 
 // ---------------------------------------------------------------------
@@ -183,6 +199,19 @@ class CommercantActions {
         .read(commandeRepositoryProvider)
         .changerStatut(commande.id, statut);
     _ref.invalidate(commandesRecuesProvider);
+  }
+
+  /// Réponse du commerçant à une réclamation de SON étal.
+  Future<void> repondreLitige(
+    Litige litige, {
+    required StatutLitige decision,
+    required String reponse,
+  }) async {
+    await _ref
+        .read(litigeRepositoryProvider)
+        .traiter(litige.id, decision: decision, reponse: reponse);
+    _ref.invalidate(reclamationsEtalProvider);
+    _ref.invalidate(litigeDeCommandeProvider(litige.commandeId));
   }
 
   /// Mode assisté : commande saisie pour un client sans smartphone.

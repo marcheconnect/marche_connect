@@ -31,6 +31,7 @@ import '../../data/models/models.dart';
 import '../panier/widgets/recapitulatif.dart';
 import 'commande_providers.dart';
 import 'widgets/carte_livreur.dart';
+import 'widgets/confirmation_reception.dart';
 import 'widgets/signaler_probleme.dart';
 import 'widgets/suivi_commande.dart';
 
@@ -294,6 +295,12 @@ class _ContenuTicket extends StatelessWidget {
           avecLivraison: c.modeLivraison == ModeLivraison.livraison,
         ),
         const SizedBox(height: AppSpacing.l),
+
+        // =============== « J'ai reçu ma commande » ===============
+        if (c.statut == StatutCommande.livree) ...[
+          ConfirmationReception(commande: c),
+          const SizedBox(height: AppSpacing.m),
+        ],
 
         // =============== ACH-04 : signaler un problème ===============
         if (c.statut == StatutCommande.livree) ...[

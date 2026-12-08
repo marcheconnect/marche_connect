@@ -15,11 +15,14 @@ abstract interface class LitigeRepository {
   /// Le litige d'une commande, s'il existe (pour l'afficher sur le ticket).
   Future<Litige?> litigeDeLaCommande(String commandeId);
 
-  /// Liste pour le back-office. `statut` null = tous. Les plus anciens
-  /// ouverts en premier (ce sont les plus urgents).
-  Future<List<Litige>> listerLitiges({StatutLitige? statut});
+  /// Liste reçue par UN étal (son commerçant). `statut` null = tous.
+  /// Les plus anciens ouverts en premier (ce sont les plus urgents).
+  Future<List<Litige>> listerLitigesDeLEtal(
+    String etalId, {
+    StatutLitige? statut,
+  });
 
-  /// L'administrateur tranche : remboursement ou rejet, avec un message.
+  /// Le commerçant répond : remboursement, rejet… avec un message.
   Future<Litige> traiter(
     String litigeId, {
     required StatutLitige decision,

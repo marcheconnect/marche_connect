@@ -344,7 +344,7 @@ service cloud.firestore {
     match /commandes/{commandeId} {
 
       // Lecture : le client, le livreur affecté, le propriétaire de
-      // l'étal, un livreur pour les livraisons à prendre, l'admin.
+      // l'étal, un livreur pour les livraisons à prendre.
       allow get, list: if estConnecte() && (
         resource.data.clientId == request.auth.uid
         || resource.data.livreurId == request.auth.uid
@@ -352,7 +352,6 @@ service cloud.firestore {
             && resource.data.etalId == etalDuCompte(request.auth.uid))
         || (roleDe(request.auth.uid) == 'livreur'
             && resource.data.modeLivraison == 'livraison')
-        || roleDe(request.auth.uid) == 'admin'
       );
 
       // Création : un client pour lui-même, ou le commerçant en
@@ -368,11 +367,9 @@ service cloud.firestore {
             && estProprietaire(request.resource.data.etalId))
         );
 
-      // Mise à jour : propriétaire de l'étal, livreur affecté, ou
-      // livreur qui prend une livraison libre. Les transitions de
-      // statut sont contrôlées dans FirebaseCommandeRepository.
-      // MODIFIÉ : un livreur qui PREND une livraison libre ne peut
-      // changer que le champ « livreurId » (rien d'autre).
+      // Mise à jour : propriétaire de l'étal, livreur affecté, livreur
+      // qui prend une livraison libre, ou CLIENT qui confirme la réception.
+      // Les transitions de statut sont contrôlées dans les repositories.
       allow update: if estConnecte()
         && request.resource.data.id == resource.data.id
         && request.resource.data.etalId == resource.data.etalId
@@ -380,6 +377,14 @@ service cloud.firestore {
         && (
           estProprietaire(resource.data.etalId)
           || resource.data.livreurId == request.auth.uid
+          // « J'ai reçu ma commande » : uniquement ces deux champs,
+          // sur une commande livrée du client.
+          || (resource.data.clientId == request.auth.uid
+              && resource.data.statut == 'livree'
+              && request.resource.data.statut == 'livree'
+              && request.resource.data.diff(resource.data)
+                   .affectedKeys()
+                   .hasOnly(['receptionConfirmee', 'receptionConfirmeeLe']))
           || (roleDe(request.auth.uid) == 'livreur'
               && resource.data.livreurId == null
               && request.resource.data.livreurId == request.auth.uid
@@ -533,6 +538,73 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data)
              .affectedKeys()
              .hasOnly(['lu']);
+
+      allow delete: if false;
+    }
+
+    // =====================================================
+    // RÉCLAMATIONS CLIENTS (ACH-04, réponse sous 48 h)
+    // Le client dépose une réclamation sur une commande livrée ;
+    // SEUL le commerçant propriétaire de l'étal la reçoit et y répond.
+    // =====================================================
+    match /litiges/{litigeId} {
+
+      allow create: if estConnecte()
+        && request.resource.data.auteurId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'auteurId',
+          'commandeId',
+          'etalId',
+          'numeroCommande',
+          'nomEtal',
+          'nomClient',
+          'telephoneClient',
+          'montantCommande',
+          'motif',
+          'description',
+          'creeLe',
+          'statut',
+          'reponse',
+          'traiteLe'
+        ])
+        && request.resource.data.etalId is string
+        && request.resource.data.etalId.size() > 0
+        // La réclamation doit viser une commande LIVRÉE du client.
+        && get(
+          /databases/$(database)/documents/commandes/$(request.resource.data.commandeId)
+        ).data.clientId == request.auth.uid
+        && get(
+          /databases/$(database)/documents/commandes/$(request.resource.data.commandeId)
+        ).data.etalId == request.resource.data.etalId
+        && get(
+          /databases/$(database)/documents/commandes/$(request.resource.data.commandeId)
+        ).data.statut == 'livree'
+        && request.resource.data.statut == 'ouvert'
+        && request.resource.data.motif in [
+          'nonConforme',
+          'manquant',
+          'qualite',
+          'retard',
+          'autre'
+        ]
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 1000;
+
+      // Le client voit SES réclamations ; le commerçant voit celles de
+      // SON étal (et de personne d'autre).
+      allow get, list: if estConnecte()
+        && (
+          resource.data.auteurId == request.auth.uid
+          || estProprietaire(resource.data.etalId)
+        );
+
+      // Seul le commerçant de l'étal répond (remboursement ou rejet).
+      allow update: if estConnecte()
+        && estProprietaire(resource.data.etalId)
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly(['statut', 'reponse', 'traiteLe']);
 
       allow delete: if false;
     }

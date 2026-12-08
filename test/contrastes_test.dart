@@ -31,7 +31,7 @@ void main() {
     (AppColors.primaireFonce, AppColors.fond, texte, 'texte orange sur fond d\'écran'),
     (AppColors.primaireFonce, AppColors.primaireClair, texte, 'orange foncé sur sélection orange clair'),
     (AppColors.surPrimaire, AppColors.primaireAppuye, texte, 'texte sur bouton orange appuyé'),
-    (AppColors.secondaireFonce, AppColors.primaire, texte, '« Connect » / onglet sur la barre orange'),
+    (AppColors.or, AppColors.primaire, texte, '« Connect » doré sur la barre verte'),
     (AppColors.blancDrapeau, AppColors.secondaire, texte, 'texte blanc sur bouton vert'),
     // BOUTONS VERTS (pleins, à contour, texte, flottants)
     (AppColors.surBouton, AppColors.bouton, texte, 'texte blanc sur bouton vert'),
@@ -49,7 +49,7 @@ void main() {
     (AppColors.attente, AppColors.attenteClair, texte, 'badge « En attente »'),
     (AppColors.blancDrapeau, AppColors.erreur, texte, 'bouton rouge (refuser)'),
     (AppColors.blancDrapeau, AppColors.texte, texte, 'message en bas d\'écran (SnackBar)'),
-    (AppColors.primaire, AppColors.texte, texte, 'action orange sur SnackBar foncée'),
+    (AppColors.or, AppColors.texte, texte, 'action dorée sur SnackBar foncée'),
     (AppColors.texteDesactive, AppColors.surface, nonTexte, 'texte désactivé (exempté, gardé lisible)'),
     (AppColors.bordureChamp, AppColors.surface, nonTexte, 'bordure des champs et puces'),
     (AppColors.bordureChamp, AppColors.fond, nonTexte, 'bordure des champs sur fond'),
@@ -65,6 +65,6 @@ void main() {
   }
 
   test("L'orange vif n'est PAS utilisable comme texte sur blanc (rappel de la règle)", () {
-    expect(contraste(AppColors.primaire, AppColors.surface), lessThan(3));
+    expect(contraste(AppColors.accent, AppColors.surface), lessThan(3));
   });
 }

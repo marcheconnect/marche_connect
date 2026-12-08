@@ -17,16 +17,21 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../models/models.dart';
 
 class LivraisonsService {
   LivraisonsService({FirebaseFirestore? firestore, FirebaseAuth? auth})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
-      _auth = auth ?? FirebaseAuth.instance;
+    : _firestoreDonne = firestore,
+      _authDonne = auth;
 
-  final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
+  final FirebaseFirestore? _firestoreDonne;
+  final FirebaseAuth? _authDonne;
+
+  FirebaseFirestore get _firestore =>
+      _firestoreDonne ?? FirebaseFirestore.instance;
+  FirebaseAuth get _auth => _authDonne ?? FirebaseAuth.instance;
 
   CollectionReference<Map<String, dynamic>> get _commandes =>
       _firestore.collection('commandes');
@@ -74,6 +79,8 @@ class LivraisonsService {
   /// chaque changement : une course prise par un autre livreur sort
   /// immédiatement de la liste.
   Stream<List<Commande>> disponiblesEnDirect() {
+    // Sans serveur configuré (mode démo, tests) : aucune course distante.
+    if (Firebase.apps.isEmpty) return Stream.value(const <Commande>[]);
     return _commandes
         .where('modeLivraison', isEqualTo: ModeLivraison.livraison.name)
         .where('livreurId', isNull: true)
@@ -136,6 +143,9 @@ class LivraisonsService {
 
   /// Les commandes que CE livreur a refusées (en direct).
   Stream<Set<String>> refusEnDirect() {
+    if (Firebase.apps.isEmpty || _auth.currentUser == null) {
+      return Stream.value(const <String>{});
+    }
     return _refus
         .where('livreurId', isEqualTo: _uid)
         .snapshots()

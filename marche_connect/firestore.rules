@@ -1,0 +1,643 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================================================
+    // FONCTIONS DE SÉCURITÉ
+    // =====================================================
+
+    function estConnecte() {
+      return request.auth != null;
+    }
+
+    function estSonProfil(userId) {
+      return estConnecte()
+        && request.auth.uid == userId;
+    }
+
+    function profilExiste(userId) {
+      return exists(
+        /databases/$(database)/documents/utilisateurs/$(userId)
+      );
+    }
+
+    function estCommercant(userId) {
+      return profilExiste(userId)
+        && get(
+          /databases/$(database)/documents/utilisateurs/$(userId)
+        ).data.role == 'commercant';
+    }
+
+    function estProprietaire(etalId) {
+      return estConnecte()
+        && exists(
+          /databases/$(database)/documents/etals/$(etalId)
+        )
+        && get(
+          /databases/$(database)/documents/etals/$(etalId)
+        ).data.proprietaireUid == request.auth.uid;
+    }
+
+    // NOUVEAU : la liste « roles » (profils créés sur le compte).
+    // Elle ne peut contenir que client, commercant, livreur (jamais admin).
+    function rolesValides(roles) {
+      return roles is list
+        && roles.size() >= 1
+        && roles.size() <= 3
+        && roles.hasOnly(['client', 'commercant', 'livreur']);
+    }
+
+    // MODIFIÉ : le champ « roles » est maintenant autorisé (facultatif).
+    function champsProfilValides(data) {
+      return data.keys().hasAll([
+          'id',
+          'telephone',
+          'email',
+          'nom',
+          'role',
+          'commune',
+          'etalId'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'telephone',
+          'email',
+          'nom',
+          'role',
+          'commune',
+          'etalId',
+          'roles'
+        ])
+        && data.id is string
+        && data.telephone is string
+        && data.nom is string
+        && data.nom.size() > 0
+        && data.role in ['client', 'commercant', 'livreur']
+        && (data.email == null || data.email is string)
+        && (data.commune == null || data.commune is string)
+        && (data.etalId == null || data.etalId is string)
+        && (!('roles' in data) || rolesValides(data.roles));
+    }
+
+    // NOUVEAU : cohérence entre l'ancien et le nouveau profil.
+    //  - sans liste « roles », le profil actif ne peut pas changer ;
+    //  - avec une liste, le profil actif doit en faire partie, et
+    //    aucun profil déjà créé ne peut être retiré.
+    function profilsCoherents(ancien, nouveau) {
+      return !('roles' in nouveau)
+        ? nouveau.role == ancien.role
+        : (
+          nouveau.roles.hasAll([nouveau.role])
+          && nouveau.roles.hasAll([ancien.role])
+          && (!('roles' in ancien) || nouveau.roles.hasAll(ancien.roles))
+        );
+    }
+
+    function categoriesValides(categories) {
+      return categories is list
+        && categories.size() > 0
+        && categories.size() <= 14
+        && categories.hasOnly([
+          'legumes',
+          'fruits',
+          'vivriers',
+          'poissonViande',
+          'platsCuisines',
+          'epicerie',
+          'pagnes',
+          'beaute',
+          'autres',
+          'vetements',
+          'chaussures',
+          'accessoires',
+          'maison',
+          'electronique'
+        ]);
+    }
+
+    function donneesEtalValides(data, etalId) {
+      return data.keys().hasAll([
+          'id',
+          'proprietaireUid',
+          'nom',
+          'nomCommercant',
+          'telephone',
+          'marche',
+          'commune',
+          'emplacement',
+          'categories',
+          'photoUrl',
+          'noteMoyenne',
+          'nombreAvis',
+          'misEnAvant',
+          'ouvert',
+          'enSolde',
+          'remiseSolde'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'proprietaireUid',
+          'nom',
+          'nomCommercant',
+          'telephone',
+          'marche',
+          'commune',
+          'emplacement',
+          'categories',
+          'photoUrl',
+          'noteMoyenne',
+          'nombreAvis',
+          'misEnAvant',
+          'ouvert',
+          'enSolde',
+          'remiseSolde'
+        ])
+        && data.id == etalId
+        && data.proprietaireUid == request.auth.uid
+        && data.nom is string
+        && data.nom.size() > 0
+        && data.nomCommercant is string
+        && data.telephone is string
+        && data.marche is string
+        && data.commune is string
+        && data.emplacement is string
+        && categoriesValides(data.categories)
+        && (data.photoUrl == null || data.photoUrl is string)
+        && data.noteMoyenne == 0
+        && data.nombreAvis == 0
+        && data.misEnAvant == false
+        && data.ouvert == true
+        && data.enSolde == false
+        && data.remiseSolde == null;
+    }
+
+    // =====================================================
+    // UTILISATEURS
+    // =====================================================
+
+    match /utilisateurs/{userId} {
+
+      // Un utilisateur peut créer uniquement son propre profil.
+      allow create: if estSonProfil(userId)
+        && champsProfilValides(request.resource.data)
+        && request.resource.data.id == userId
+        && request.resource.data.etalId == null;
+
+      // Consultation de son propre profil.
+      allow get: if estSonProfil(userId);
+
+      // Pas de lecture globale des profils.
+      allow list: if false;
+
+      // Modification limitée des champs non sensibles.
+      // MODIFIÉ : le profil actif (« role ») peut changer, mais seulement
+      // vers un profil que la personne a créé (liste « roles »), et jamais
+      // vers administrateur.
+      // L'association d'un étal est autorisée uniquement
+      // si cet étal existe après le batch et appartient au compte.
+      allow update: if estSonProfil(userId)
+        && champsProfilValides(request.resource.data)
+        && request.resource.data.id == resource.data.id
+        && profilsCoherents(resource.data, request.resource.data)
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly([
+               'nom',
+               'telephone',
+               'email',
+               'commune',
+               'etalId',
+               'role',
+               'roles'
+             ])
+        && (
+          request.resource.data.etalId == resource.data.etalId
+          ||
+          (
+            request.resource.data.etalId is string
+            && getAfter(
+              /databases/$(database)/documents/etals/$(request.resource.data.etalId)
+            ).data.proprietaireUid == request.auth.uid
+          )
+        );
+
+      // Aucun utilisateur ne peut supprimer son profil.
+      allow delete: if false;
+    }
+
+    // =====================================================
+    // ÉTALS
+    // =====================================================
+
+    match /etals/{etalId} {
+
+      // Consultation publique pour les clients et visiteurs.
+      allow get, list: if true;
+
+      // Création réservée aux commerçants.
+      // Le profil doit être associé au nouvel étal dans le batch.
+      allow create: if estConnecte()
+        && estCommercant(request.auth.uid)
+        && donneesEtalValides(request.resource.data, etalId)
+        && getAfter(
+          /databases/$(database)/documents/utilisateurs/$(request.auth.uid)
+        ).data.etalId == etalId;
+
+      // Modification réservée au propriétaire.
+      // Les champs de notation et de mise en avant sont protégés.
+      allow update: if estConnecte()
+        && resource.data.proprietaireUid == request.auth.uid
+        && estProprietaire(etalId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.proprietaireUid == resource.data.proprietaireUid
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly([
+               'nom',
+               'telephone',
+               'marche',
+               'commune',
+               'emplacement',
+               'categories',
+               'photoUrl',
+               'ouvert',
+               'enSolde',
+               'remiseSolde'
+             ])
+        && request.resource.data.nom is string
+        && request.resource.data.telephone is string
+        && request.resource.data.marche is string
+        && request.resource.data.commune is string
+        && request.resource.data.emplacement is string
+        && categoriesValides(request.resource.data.categories)
+        && (request.resource.data.photoUrl == null
+            || request.resource.data.photoUrl is string)
+        && request.resource.data.ouvert is bool
+        && request.resource.data.enSolde is bool
+        && (
+          request.resource.data.remiseSolde == null
+          || (
+            request.resource.data.remiseSolde is int
+            && request.resource.data.remiseSolde >= 1
+            && request.resource.data.remiseSolde <= 100
+          )
+        )
+        && (
+          request.resource.data.enSolde
+          || request.resource.data.remiseSolde == null
+        );
+
+      // Suppression interdite depuis l'application.
+      allow delete: if false;
+    }
+
+    // =====================================================
+    // PRODUITS
+    // =====================================================
+
+    match /produits/{produitId} {
+
+      // Les clients et visiteurs consultent les vitrines.
+      allow get, list: if true;
+
+      // Seul le propriétaire de l'étal ajoute un produit.
+      allow create: if estConnecte()
+        && request.resource.data.id == produitId
+        && request.resource.data.etalId is string
+        && estProprietaire(request.resource.data.etalId)
+        && request.resource.data.nom is string
+        && request.resource.data.nom.size() > 0
+        && request.resource.data.prix is int
+        && request.resource.data.prix > 0;
+
+      // Seul le propriétaire modifie (prix, disponibilité…),
+      // sans pouvoir déplacer le produit vers un autre étal.
+      allow update: if estConnecte()
+        && estProprietaire(resource.data.etalId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.etalId == resource.data.etalId
+        && request.resource.data.prix is int
+        && request.resource.data.prix > 0;
+
+      allow delete: if false;
+    }
+
+    // =====================================================
+    // COMMANDES
+    // =====================================================
+
+    function roleDe(uid) {
+      return get(
+        /databases/$(database)/documents/utilisateurs/$(uid)
+      ).data.role;
+    }
+
+    // Étal lié au profil (association contrôlée plus haut : seul le
+    // propriétaire réel peut écrire cet etalId dans son profil).
+    function etalDuCompte(uid) {
+      return get(
+        /databases/$(database)/documents/utilisateurs/$(uid)
+      ).data.etalId;
+    }
+
+    match /commandes/{commandeId} {
+
+      // Lecture : le client, le livreur affecté, le propriétaire de
+      // l'étal, un livreur pour les livraisons à prendre.
+      allow get, list: if estConnecte() && (
+        resource.data.clientId == request.auth.uid
+        || resource.data.livreurId == request.auth.uid
+        || (roleDe(request.auth.uid) == 'commercant'
+            && resource.data.etalId == etalDuCompte(request.auth.uid))
+        || (roleDe(request.auth.uid) == 'livreur'
+            && resource.data.modeLivraison == 'livraison')
+      );
+
+      // Création : un client pour lui-même, ou le commerçant en
+      // « commande assistée » pour son propre étal.
+      allow create: if estConnecte()
+        && request.resource.data.id == commandeId
+        && request.resource.data.statut == 'enAttente'
+        && (
+          (request.resource.data.clientId == request.auth.uid
+            && request.resource.data.saisieAssistee == false)
+          || (request.resource.data.saisieAssistee == true
+            && request.resource.data.clientId == null
+            && estProprietaire(request.resource.data.etalId))
+        );
+
+      // Mise à jour : propriétaire de l'étal, livreur affecté, livreur
+      // qui prend une livraison libre, ou CLIENT qui confirme la réception.
+      // Les transitions de statut sont contrôlées dans les repositories.
+      allow update: if estConnecte()
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.etalId == resource.data.etalId
+        && request.resource.data.clientId == resource.data.clientId
+        && (
+          estProprietaire(resource.data.etalId)
+          || resource.data.livreurId == request.auth.uid
+          // « J'ai reçu ma commande » : uniquement ces deux champs,
+          // sur une commande livrée du client.
+          || (resource.data.clientId == request.auth.uid
+              && resource.data.statut == 'livree'
+              && request.resource.data.statut == 'livree'
+              && request.resource.data.diff(resource.data)
+                   .affectedKeys()
+                   .hasOnly(['receptionConfirmee', 'receptionConfirmeeLe']))
+          || (roleDe(request.auth.uid) == 'livreur'
+              && resource.data.livreurId == null
+              && request.resource.data.livreurId == request.auth.uid
+              && request.resource.data.diff(resource.data)
+                   .affectedKeys()
+                   .hasOnly(['livreurId']))
+        );
+
+      allow delete: if false;
+    }
+
+    // Réservation des numéros de commande (unicité).
+    match /numeros_commandes/{numero} {
+      allow get: if estConnecte();
+      allow list: if false;
+      allow create: if estConnecte()
+        && request.resource.data.keys().hasOnly(['commandeId', 'creeLe'])
+        && request.resource.data.commandeId is string;
+      allow update, delete: if false;
+    }
+
+    // =====================================================
+    // NOUVEAU : REFUS DE LIVRAISON
+    // Un livreur qui refuse une course laisse une trace ici
+    // (sert à prévenir le commerçant, puis à passer au livreur suivant).
+    // =====================================================
+    match /refus_livraisons/{refusId} {
+
+      // Seul un livreur crée SON propre refus.
+      // Identifiant du document : « idCommande_idLivreur ».
+      allow create: if estConnecte()
+        && roleDe(request.auth.uid) == 'livreur'
+        && request.resource.data.keys().hasOnly([
+          'commandeId',
+          'numero',
+          'etalId',
+          'nomEtal',
+          'communeLivraison',
+          'livreurId',
+          'nomLivreur',
+          'creeLe'
+        ])
+        && request.resource.data.livreurId == request.auth.uid
+        && request.resource.data.commandeId is string
+        && refusId == request.resource.data.commandeId + '_' + request.auth.uid;
+
+      // Un livreur ne voit et n'annule que SES refus.
+      allow get, list, delete: if estConnecte()
+        && resource.data.livreurId == request.auth.uid;
+
+      allow update: if false;
+    }
+
+    // =====================================================
+    // NOUVEAU : POINT GPS DE LIVRAISON (choisi par le client)
+    // =====================================================
+    match /positions_livraison/{commandeId} {
+
+      // Le client enregistre le point de SA commande.
+      allow create: if estConnecte()
+        && request.resource.data.keys().hasOnly([
+          'commandeId',
+          'clientId',
+          'adresse',
+          'commune',
+          'latitude',
+          'longitude',
+          'creeLe'
+        ])
+        && request.resource.data.commandeId == commandeId
+        && request.resource.data.clientId == request.auth.uid
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number;
+
+      // Le client voit les siens ; un livreur peut les lire (itinéraire).
+      allow get, list: if estConnecte()
+        && (resource.data.clientId == request.auth.uid
+            || roleDe(request.auth.uid) == 'livreur');
+
+      allow update, delete: if false;
+    }
+
+    // =====================================================
+    // NOUVEAU : LIVREURS EN LIGNE (statut + position)
+    // Chaque livreur écrit uniquement SA fiche. Seul le serveur (dispatch)
+    // lit la liste de tous les livreurs.
+    // =====================================================
+    match /livreurs_en_ligne/{livreurId} {
+
+      allow create, update: if estConnecte()
+        && livreurId == request.auth.uid
+        && roleDe(request.auth.uid) == 'livreur'
+        && request.resource.data.keys().hasOnly([
+          'livreurId',
+          'nom',
+          'commune',
+          'enLigne',
+          'latitude',
+          'longitude',
+          'misAJourLe'
+        ])
+        && request.resource.data.livreurId == request.auth.uid
+        && request.resource.data.enLigne is bool;
+
+      allow get: if estConnecte() && livreurId == request.auth.uid;
+      allow list, delete: if false;
+    }
+
+    // =====================================================
+    // NOUVEAU : NOTIFICATIONS DANS L'APPLICATION (cloche 🔔)
+    // =====================================================
+    match /notifications/{notificationId} {
+
+      // Une notification adressée à QUELQU'UN D'AUTRE, avec mon identifiant
+      // comme expéditeur, et un type connu. (Le serveur écrit aussi ici
+      // avec ses propres droits.)
+      allow create: if estConnecte()
+        && request.resource.data.keys().hasOnly([
+          'destinataireId',
+          'expediteurId',
+          'titre',
+          'message',
+          'type',
+          'commandeId',
+          'lu',
+          'creeLe'
+        ])
+        && request.resource.data.expediteurId == request.auth.uid
+        && request.resource.data.destinataireId is string
+        && request.resource.data.destinataireId != request.auth.uid
+        && request.resource.data.titre is string
+        && request.resource.data.titre.size() <= 100
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 300
+        && request.resource.data.type in [
+          'nouvelle_commande',
+          'refus_livraison',
+          'livraison_acceptee',
+          'commande_en_route',
+          'commande_livree'
+        ]
+        && request.resource.data.lu == false;
+
+      // Je ne vois que mes notifications.
+      allow get, list: if estConnecte()
+        && resource.data.destinataireId == request.auth.uid;
+
+      // Je peux seulement les marquer « lues ».
+      allow update: if estConnecte()
+        && resource.data.destinataireId == request.auth.uid
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly(['lu']);
+
+      allow delete: if false;
+    }
+
+    // =====================================================
+    // RÉCLAMATIONS CLIENTS (ACH-04, réponse sous 48 h)
+    // Le client dépose une réclamation sur une commande livrée ;
+    // SEUL le commerçant propriétaire de l'étal la reçoit et y répond.
+    // =====================================================
+    match /litiges/{litigeId} {
+
+      allow create: if estConnecte()
+        && request.resource.data.auteurId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'auteurId',
+          'commandeId',
+          'etalId',
+          'numeroCommande',
+          'nomEtal',
+          'nomClient',
+          'telephoneClient',
+          'montantCommande',
+          'motif',
+          'description',
+          'creeLe',
+          'statut',
+          'reponse',
+          'traiteLe'
+        ])
+        && request.resource.data.etalId is string
+        && request.resource.data.etalId.size() > 0
+        // La réclamation doit viser une commande LIVRÉE du client.
+        && get(
+          /databases/$(database)/documents/commandes/$(request.resource.data.commandeId)
+        ).data.clientId == request.auth.uid
+        && get(
+          /databases/$(database)/documents/commandes/$(request.resource.data.commandeId)
+        ).data.etalId == request.resource.data.etalId
+        && get(
+          /databases/$(database)/documents/commandes/$(request.resource.data.commandeId)
+        ).data.statut == 'livree'
+        && request.resource.data.statut == 'ouvert'
+        && request.resource.data.motif in [
+          'nonConforme',
+          'manquant',
+          'qualite',
+          'retard',
+          'autre'
+        ]
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 1000;
+
+      // Le client voit SES réclamations ; le commerçant voit celles de
+      // SON étal (et de personne d'autre).
+      allow get, list: if estConnecte()
+        && (
+          resource.data.auteurId == request.auth.uid
+          || estProprietaire(resource.data.etalId)
+        );
+
+      // Seul le commerçant de l'étal répond (remboursement ou rejet).
+      allow update: if estConnecte()
+        && estProprietaire(resource.data.etalId)
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly(['statut', 'reponse', 'traiteLe']);
+
+      allow delete: if false;
+    }
+
+    // =====================================================
+    // NOUVEAU : SIGNALEMENTS (aide livreur → équipe Marché Connect)
+    // L'équipe les lit dans la console Firebase.
+    // =====================================================
+    match /signalements/{signalementId} {
+
+      allow create: if estConnecte()
+        && request.resource.data.keys().hasOnly([
+          'auteurId',
+          'nomAuteur',
+          'role',
+          'type',
+          'message',
+          'commandeId',
+          'creeLe'
+        ])
+        && request.resource.data.auteurId == request.auth.uid
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 500;
+
+      allow get, list: if estConnecte()
+        && resource.data.auteurId == request.auth.uid;
+
+      allow update, delete: if false;
+    }
+
+    // =====================================================
+    // TOUTES LES AUTRES COLLECTIONS
+    // RESTENT INTERDITES PAR DÉFAUT.
+    // =====================================================
+  }
+}

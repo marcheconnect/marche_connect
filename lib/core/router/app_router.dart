@@ -13,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/admin/tableau_de_bord_screen.dart';
 import '../meta/meta_page.dart';
 import '../../features/auth/connexion_screen.dart';
 import '../../features/auth/session_provider.dart';
@@ -193,11 +192,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.livreurScan,
         builder: (context, state) =>
             const MetaPage(titre: 'Scanner un ticket', child: ScanScreen()),
-      ),
-      GoRoute(
-        path: Routes.admin,
-        builder: (context, state) =>
-            const MetaPage(titre: 'Back-office', child: TableauDeBordScreen()),
       ),
     ],
   );

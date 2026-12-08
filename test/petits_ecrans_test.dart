@@ -35,7 +35,6 @@ const pages = <(String, Role?)>[
   (Routes.commercantAssiste, Role.commercant),
   (Routes.commercantNouveauProduit, Role.commercant),
   (Routes.livreur, Role.livreur),
-  (Routes.admin, Role.admin),
   (Routes.confidentialite, null),
   (Routes.conditions, null),
 ];

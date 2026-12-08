@@ -1,10 +1,16 @@
-# Écran de démarrage natif : le sac doré sur fond vert très sombre,
-# affiché par le téléphone avant même que l'application s'ouvre.
+# Écran de démarrage natif : fond vert sombre, SANS photo et SANS icône.
+# La photo du marché est affichée juste après, PLEIN ÉCRAN, par Flutter
+# (lib/core/design/ecran_demarrage.dart) avec la barre de chargement.
+# Cela évite le cadrage carré / le masque rond d'Android 12.
 # Lancer : dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#010803"
-  image: assets/icone/splash_logo.png
+  color: "#04120A"
+  image: assets/images/transparente.png
+  android_gravity: center
+  ios_content_mode: scaleAspectFill
+  fullscreen: true
   android_12:
-    color: "#010803"
-    image: assets/icone/splash_logo_android12.png
+    color: "#04120A"
+    # Image transparente : Android 12 n affiche donc AUCUNE icône.
+    image: assets/images/transparente.png
   web: false

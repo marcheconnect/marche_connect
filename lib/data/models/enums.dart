@@ -39,13 +39,11 @@ enum Commune {
   final bool pilote;
 }
 
-/// Les rôles d'un compte (module « Compte » : client, commerçant, livreur
-/// + administrateur pour le back-office).
+/// Les rôles d'un compte (module « Compte » : client, commerçant, livreur).
 enum Role {
   client('Client'),
   commercant('Commerçant'),
-  livreur('Livreur'),
-  admin('Administrateur');
+  livreur('Livreur');
 
   const Role(this.libelle);
   final String libelle;

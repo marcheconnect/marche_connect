@@ -11,21 +11,22 @@ import 'firebase_produit_repository.dart';
 import 'repositories_mixtes.dart';
 
 import '../local/etat_reseau.dart';
+import '../local/litige_repository_stocke.dart';
 import '../local/repositories_en_cache.dart';
 import '../local/stockage_local.dart';
 
-import '../mock/mock_admin_repositories.dart';
 import '../mock/mock_data.dart';
 import '../mock/mock_repositories.dart';
 import '../mock/mock_suivi_repository.dart';
 
 import '../../features/auth/session_provider.dart';
 
-import 'admin_repository.dart';
 import 'auth_repository.dart';
 import 'commande_repository.dart';
 import 'etal_repository.dart';
+import 'firebase_litige_repository.dart';
 import 'litige_repository.dart';
+import 'litige_repository_mixte.dart';
 import 'produit_repository.dart';
 import 'suivi_repository.dart';
 
@@ -102,10 +103,20 @@ final suiviRepositoryProvider = Provider<SuiviRepository>(
   (ref) => MockSuiviRepository(ref.watch(mockDatabaseProvider)),
 );
 
-final litigeRepositoryProvider = Provider<LitigeRepository>(
-  (ref) => MockLitigeRepository(ref.watch(mockDatabaseProvider)),
+/// Réclamations conservées sur l'appareil (Hive / IndexedDB).
+final litigeLocalProvider = Provider<LitigeRepositoryStocke>(
+  (ref) => LitigeRepositoryStocke(
+    ref.watch(mockDatabaseProvider),
+    ref.watch(stockageLocalProvider),
+  ),
 );
 
-final adminRepositoryProvider = Provider<AdminRepository>(
-  (ref) => MockAdminRepository(ref.watch(mockDatabaseProvider)),
+/// Réclamations : Firestore pour les vrais étals, stockage local pour
+/// les étals de démonstration. Chaque commerçant ne voit que les
+/// réclamations de SON étal.
+final litigeRepositoryProvider = Provider<LitigeRepository>(
+  (ref) => LitigeRepositoryMixte(
+    FirebaseLitigeRepository(),
+    ref.watch(litigeLocalProvider),
+  ),
 );

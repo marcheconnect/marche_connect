@@ -40,6 +40,8 @@ class Litige {
     required this.montantCommande,
     required this.motif,
     required this.creeLe,
+    this.etalId = '',
+    this.telephoneClient,
     this.description = '',
     this.statut = StatutLitige.ouvert,
     this.reponse,
@@ -49,10 +51,17 @@ class Litige {
   final String id;
   final String commandeId;
 
+  /// L'étal concerné : seule son équipe (le commerçant) reçoit la réclamation.
+  final String etalId;
+
   /// Copies d'informations de la commande, pour l'affichage.
   final String numeroCommande;
   final String nomEtal;
   final String nomClient;
+
+  /// Téléphone du client, pour que le commerçant puisse le rappeler.
+  final String? telephoneClient;
+
   final int montantCommande;
 
   final MotifLitige motif;
@@ -85,9 +94,11 @@ class Litige {
     return Litige(
       id: id,
       commandeId: commandeId,
+      etalId: etalId,
       numeroCommande: numeroCommande,
       nomEtal: nomEtal,
       nomClient: nomClient,
+      telephoneClient: telephoneClient,
       montantCommande: montantCommande,
       motif: motif,
       creeLe: creeLe,
@@ -95,6 +106,47 @@ class Litige {
       statut: statut ?? this.statut,
       reponse: reponse ?? this.reponse,
       traiteLe: traiteLe ?? this.traiteLe,
+    );
+  }
+
+  /// Enregistrement local (Hive) et envoi vers Firestore.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'commandeId': commandeId,
+    'etalId': etalId,
+    'numeroCommande': numeroCommande,
+    'nomEtal': nomEtal,
+    'nomClient': nomClient,
+    'telephoneClient': telephoneClient,
+    'montantCommande': montantCommande,
+    'motif': motif.name,
+    'description': description,
+    'creeLe': creeLe.toIso8601String(),
+    'statut': statut.name,
+    'reponse': reponse,
+    'traiteLe': traiteLe?.toIso8601String(),
+  };
+
+  factory Litige.fromJson(Map<String, dynamic> json) {
+    return Litige(
+      id: json['id'] as String,
+      commandeId: json['commandeId'] as String,
+      etalId: json['etalId'] as String? ?? '',
+      numeroCommande: json['numeroCommande'] as String,
+      nomEtal: json['nomEtal'] as String,
+      nomClient: json['nomClient'] as String,
+      telephoneClient: json['telephoneClient'] as String?,
+      montantCommande: (json['montantCommande'] as num).toInt(),
+      motif: MotifLitige.values.byName(json['motif'] as String),
+      description: json['description'] as String? ?? '',
+      creeLe: DateTime.parse(json['creeLe'] as String),
+      statut: StatutLitige.values.byName(
+        json['statut'] as String? ?? StatutLitige.ouvert.name,
+      ),
+      reponse: json['reponse'] as String?,
+      traiteLe: json['traiteLe'] == null
+          ? null
+          : DateTime.parse(json['traiteLe'] as String),
     );
   }
 }

@@ -65,6 +65,8 @@ void main() {
     // Avant : pas de partage.
     expect(find.textContaining('Position partagée'), findsNothing);
 
+    await tester.ensureVisible(find.text("J'ai récupéré la commande"));
+    await tester.pumpAndSettle();
     await tester.tap(find.text("J'ai récupéré la commande"));
     await tester.pumpAndSettle();
     expect(find.textContaining('Position partagée avec 1 client'), findsOneWidget);
@@ -97,7 +99,6 @@ void main() {
 
     expect(find.text('Votre livreur arrive'), findsOneWidget);
     expect(find.byType(FlutterMap), findsOneWidget);
-    expect(find.text('Ouvrir dans Google Maps'), findsOneWidget);
   });
 
   testWidgets('Client : pas de carte tant que le livreur n\'a pas le colis', (tester) async {

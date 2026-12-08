@@ -15,7 +15,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:marche_connect/data/mock/mock_admin_repositories.dart';
 import 'package:marche_connect/data/mock/mock_data.dart';
 import 'package:marche_connect/data/mock/mock_repositories.dart';
 import 'package:marche_connect/data/mock/mock_suivi_repository.dart';
@@ -51,7 +50,6 @@ ProviderContainer conteneurDeTest({List<Override> autres = const [], bool avecBa
     produitReseauProvider.overrideWithValue(MockProduitRepository(db, latence: Duration.zero)),
     commandeRepositoryProvider.overrideWithValue(MockCommandeRepository(db, latence: Duration.zero)),
     litigeRepositoryProvider.overrideWithValue(MockLitigeRepository(db, latence: Duration.zero)),
-    adminRepositoryProvider.overrideWithValue(MockAdminRepository(db, latence: Duration.zero)),
     suiviRepositoryProvider.overrideWithValue(MockSuiviRepository(db, latence: Duration.zero)),
   ]);
   addTearDown(container.dispose);
@@ -64,6 +62,12 @@ Future<void> lancerApp(WidgetTester tester, ProviderContainer c, {Size taille = 
   tester.view.physicalSize = taille;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  // Le décor du fond et l'écran de lancement bouclent sans fin : en test,
+  // on demande « mouvement réduit » (comme un téléphone qui économise la
+  // batterie) pour que pumpAndSettle puisse se terminer.
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const MarcheConnectApp()));
   await tester.pumpAndSettle();
 }

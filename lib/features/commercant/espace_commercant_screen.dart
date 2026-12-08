@@ -32,6 +32,7 @@ import 'creation_etal.dart';
 import 'onglets/commandes_recues_onglet.dart';
 import 'onglets/mes_produits_onglet.dart';
 import 'onglets/mon_etal_onglet.dart';
+import 'onglets/reclamations_onglet.dart';
 
 class EspaceCommercantScreen extends ConsumerStatefulWidget {
   const EspaceCommercantScreen({super.key});
@@ -43,12 +44,13 @@ class EspaceCommercantScreen extends ConsumerStatefulWidget {
 
 class _EspaceCommercantScreenState
     extends ConsumerState<EspaceCommercantScreen> {
-  int _onglet = 0; // 0 = Commandes, 1 = Produits, 2 = Mon étal
+  int _onglet = 0; // 0 = Commandes, 1 = Produits, 2 = Mon étal, 3 = Réclamations
 
   @override
   Widget build(BuildContext context) {
     final etal = ref.watch(monEtalProvider);
     final nbEnAttente = ref.watch(nbCommandesEnAttenteProvider);
+    final nbReclamations = ref.watch(nbReclamationsOuvertesProvider);
 
     // Commerçant inscrit mais sans étal encore (nouveau compte Firebase) :
     // on lui propose de créer son étal au lieu d'une page vide.
@@ -72,7 +74,7 @@ class _EspaceCommercantScreenState
       );
     }
 
-    // Compte sans étal (ex. administrateur qui visite l'espace).
+    // Compte sans étal.
     if (ref.watch(monEtalIdProvider) == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Espace commerçant')),
@@ -84,9 +86,9 @@ class _EspaceCommercantScreenState
       );
     }
 
-    // Les 3 onglets (icône + libellé), partagés par la barre du bas
+    // Les 4 onglets (icône + libellé), partagés par la barre du bas
     // (téléphone) et le menu de gauche (ordinateur, tablette).
-    const libelles = ['Commandes', 'Produits', 'Mon étal'];
+    const libelles = ['Commandes', 'Produits', 'Mon étal', 'Réclamations'];
     final icones = <Widget>[
       Badge(
         isLabelVisible: nbEnAttente > 0,
@@ -95,9 +97,14 @@ class _EspaceCommercantScreenState
       ),
       const Icon(Icons.inventory_2),
       const Icon(Icons.storefront),
+      Badge(
+        isLabelVisible: nbReclamations > 0,
+        label: Text('$nbReclamations'),
+        child: const Icon(Icons.report_problem_outlined),
+      ),
     ];
 
-    // IndexedStack : garde les 3 onglets en mémoire (la position de
+    // IndexedStack : garde les 4 onglets en mémoire (la position de
     // défilement est conservée quand on passe de l'un à l'autre).
     final contenu = IndexedStack(
       index: _onglet,
@@ -105,6 +112,7 @@ class _EspaceCommercantScreenState
         CommandesRecuesOnglet(),
         MesProduitsOnglet(),
         MonEtalOnglet(),
+        ReclamationsOnglet(),
       ],
     );
 

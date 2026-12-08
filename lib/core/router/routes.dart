@@ -63,7 +63,4 @@ abstract final class Routes {
 
   /// Scan du ticket QR avec la caméra.
   static const livreurScan = '/livreur/scan';
-
-  /// Back-office administrateur.
-  static const admin = '/admin';
 }

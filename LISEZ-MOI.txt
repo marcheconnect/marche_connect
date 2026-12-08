@@ -1,13 +1,54 @@
-MARCHE_CONNECT - DESIGN VERT + NOUVEAU PANNEAU D'ACCUEIL
+MARCHÉ_CONNECT — CORRECTION (démarrage, réclamations, réception)
 
-Decompressez ce zip dans le dossier du projet (celui qui contient pubspec.yaml),
-repondez "Remplacer", puis :
-   flutter pub get
-   flutter analyze
-   flutter run
+CONTENU DU ZIP
+  - Le projet Flutter complet, sans les dossiers de compilation
+    (build/, .dart_tool/, .git/) pour rester léger.
+  - Les corrections sont déjà appliquées.
 
-Fichiers :
-  lib/core/design/fond_decoratif.dart ................ fond anime VERT
-  lib/features/vitrine/widgets/en_tete_accueil.dart .. grand panneau d'accueil
-  lib/main.dart ...................................... fond de secours vert
-  assets/images/sac_marque.png ....................... sac du logo (fond transparent)
+INSTALLATION
+  1. Décompressez le zip dans le dossier qui contient pubspec.yaml
+     (remplacez les fichiers existants).
+  2. Dans ce dossier :
+       flutter pub get
+       flutter run
+
+DÉMARRAGE : IMMÉDIAT, SANS PAGE SOMBRE
+  - Dès l'ouverture, la photo réaliste du marché s'affiche : ENTIÈRE et
+    NETTE (aucun recadrage, aucun masque), sur un fond rempli par la même
+    photo floutée et ANIMÉE (zoom lent + halo doré).
+  - Une barre de chargement dorée avec le pourcentage s'affiche pendant
+    3 secondes, puis la page d'accueil arrive en fondu.
+  - Firebase démarre en arrière-plan pendant ce chargement : il n'y a
+    plus de page sombre d'attente au lancement.
+
+RÉCLAMATIONS : SEUL LE COMMERÇANT LES REÇOIT
+  - Une réclamation est rattachée à l'étal de la commande.
+  - Le commerçant la retrouve dans son espace, onglet « Réclamations »
+    (avec une pastille du nombre à traiter) et peut rembourser ou rejeter
+    avec un message au client.
+  - Aucun autre compte ne peut la lire ni y répondre (règles Firestore).
+
+« J'AI REÇU MA COMMANDE »
+  - Sur le ticket d'une commande livrée, le client valide la réception.
+  - Le commerçant voit aussitôt « Réception confirmée par le client ».
+
+COMPTES
+  - Plus aucun compte de test ni espace administrateur : les comptes sont
+    Client, Commerçant ou Livreur (inscription ou vraie connexion Firebase).
+
+RÉCLAMATIONS ET FIREBASE
+  - Sur les étals de démonstration : enregistrement local (aucune
+    configuration nécessaire).
+  - Sur les vrais étals : Firestore + copie locale. Pour le partage
+    multi-appareils, déployez les règles :
+        firebase deploy --only firestore:rules
+
+EN CAS DE PROBLÈME
+  - « pub get » échoue : vérifiez que assets/images/sacs_filigrane.png
+    est présent (il l'est dans ce zip).
+  - L'application ne démarre pas : lancez « flutter clean » puis
+    « flutter pub get » et « flutter run ».
+  - Le premier lancement peut prendre plusieurs minutes (téléchargement
+    de Gradle). La configuration Gradle/Kotlin est déjà corrigée :
+    android.useAndroidX activé, Kotlin 2.4.0, compilation incrémentale
+    Kotlin désactivée (lecteurs différents).

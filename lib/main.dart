@@ -3,18 +3,24 @@
 //
 //  C'est le premier fichier exécuté quand on lance l'application.
 //  Il démarre MarcheConnectApp à l'intérieur d'un ProviderScope.
+//
+//  Objectif : AUCUNE attente avant l'écran de lancement. `main()` ne fait
+//  que l'indispensable en local (stockage du téléphone), puis affiche
+//  immédiatement la photo de chargement. Firebase démarre en parallèle,
+//  pendant que l'écran de lancement est visible.
 // =====================================================================
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
 
 import 'core/config.dart';
 import 'core/design/ecran_demarrage.dart';
 import 'core/design/fond_decoratif.dart';
+import 'core/firebase_pret.dart';
 import 'core/images_disponibles.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_colors.dart';
@@ -26,14 +32,9 @@ import 'features/legal/bandeau_cookies.dart';
 import 'features/legal/consentement_provider.dart';
 
 /// `main()` est la toute première fonction appelée par Dart.
-/// `async` : on attend l'ouverture du stockage local avant d'afficher.
 Future<void> main() async {
   // Obligatoire avant tout appel au système (stockage…) fait avant runApp.
   WidgetsFlutterBinding.ensureInitialized();
-
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
 
   // POLICE du site (Manrope). Les tests ne passent pas par main() : ils
   // gardent la police par défaut et n'ont pas besoin d'Internet.
@@ -41,10 +42,6 @@ Future<void> main() async {
 
   // SÉCURITÉ : refuse de démarrer si une adresse n'est pas en HTTPS.
   verifierConfigurationSecurisee();
-
-  // LIENS CASSÉS : liste des images réellement intégrées à l'application
-  // (les photos pas encore ajoutées ne sont pas demandées → pas de 404).
-  await ImagesDisponibles.charger();
 
   // PWA : adresses « propres » dans le navigateur, sans « # ».
   //   avec    : https://marche-connect.ci/etal/e-1
@@ -54,6 +51,7 @@ Future<void> main() async {
   usePathUrlStrategy();
 
   // MODE HORS LIGNE (étape 15) : ouvre le stockage du téléphone (Hive).
+  // Lecture locale, quasi instantanée.
   final stockage = await StockageHive.ouvrir();
 
   runApp(
@@ -66,6 +64,11 @@ Future<void> main() async {
       child: const MarcheConnectApp(),
     ),
   );
+
+  // APRÈS la première image seulement : Firebase et le manifeste d'images
+  // se préparent pendant que la photo de lancement est affichée.
+  unawaited(assurerFirebase());
+  unawaited(ImagesDisponibles.charger());
 }
 
 /// Le widget « racine » : il enveloppe toute l'application.
@@ -103,14 +106,15 @@ class MarcheConnectApp extends ConsumerWidget {
       //   3. l'écran, sans la marge du haut (déjà occupée par 1 et 2).
       //   4. en bas, le BANDEAU DE CONSENTEMENT aux cookies, tant que
       //      l'utilisateur n'a pas choisi (l'écran remonte au-dessus).
-      //   5. par-dessus tout, la PAGE DE CHARGEMENT de la marque, pendant
-      //      2,6 secondes au lancement (voir core/design/ecran_demarrage.dart).
       builder: (context, ecran) {
         final margeHaut = MediaQuery.paddingOf(context).top;
         final bandeauVisible =
             ref.watch(consentementProvider) == ChoixConsentement.aDemander;
         // BackdropGroup : tous les panneaux de verre partagent UN calcul de
         // flou (performances sur les petits téléphones).
+        // Le démarrage se fait en DEUX temps seulement :
+        //   1. la photo du marché, PLEIN ÉCRAN, avec une barre de chargement ;
+        //   2. l'application, en fondu (pas de page intermédiaire).
         return AvecEcranDemarrage(
           child: BackdropGroup(
             child: ColoredBox(

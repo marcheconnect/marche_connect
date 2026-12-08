@@ -601,11 +601,13 @@ class _CarteDisponibleState extends ConsumerState<_CarteDisponible> {
                       color: AppColors.primaireFonce,
                     ),
                     const SizedBox(width: AppSpacing.s),
-                    Text(
-                      proximite,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primaireFonce,
+                    Expanded(
+                      child: Text(
+                        proximite,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaireFonce,
+                        ),
                       ),
                     ),
                   ],
@@ -633,10 +635,21 @@ class _CarteDisponibleState extends ConsumerState<_CarteDisponible> {
                 const SizedBox(width: AppSpacing.s),
                 Expanded(
                   flex: 2,
-                  child: FilledButton.icon(
+                  child: FilledButton(
                     onPressed: _enCours ? null : _accepter,
-                    icon: const Icon(Icons.add_task),
-                    label: const Text('Accepter cette livraison'),
+                    // FittedBox : le libellé rétrécit sur un petit écran au
+                    // lieu de déborder.
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.add_task),
+                          SizedBox(width: AppSpacing.s),
+                          Text('Accepter cette livraison'),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],

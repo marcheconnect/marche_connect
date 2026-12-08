@@ -89,7 +89,9 @@ void main() {
     expect(c.read(sessionProvider)?.role, Role.client);
     expect(c.read(sessionProvider)?.email, 'fatou@test.com');
     expect(find.byType(LogoMarcheConnect), findsOneWidget);
-    expect(find.text('2 étals à Treichville · votre commune'), findsOneWidget);
+    // Au départ, TOUTES les communes sont visibles (les étals de la commune
+    // du client passent simplement en premier).
+    expect(find.text('9 étals'), findsOneWidget);
   });
 
   testWidgets('Visiteur sans compte : toutes les communes', (tester) async {

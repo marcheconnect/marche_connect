@@ -35,6 +35,8 @@ void main() {
     expect(find.text('Awa Traoré'), findsOneWidget);
     expect(find.textContaining('Allée C'), findsOneWidget); // où récupérer
 
+    await tester.ensureVisible(find.text("J'ai récupéré la commande"));
+    await tester.pumpAndSettle();
     await tester.tap(find.text("J'ai récupéré la commande"));
     await tester.pumpAndSettle();
 

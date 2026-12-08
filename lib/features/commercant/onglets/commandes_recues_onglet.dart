@@ -101,6 +101,42 @@ class _CommandesRecuesOngletState extends ConsumerState<CommandesRecuesOnglet> {
                         titre: c.nomClient,
                         onTap: () => context.push(Routes.ticket(c.id)),
                       ),
+                      if (c.statut == StatutCommande.livree)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            left: AppSpacing.s,
+                            top: AppSpacing.xs,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                c.receptionConfirmee
+                                    ? Icons.verified
+                                    : Icons.hourglass_bottom,
+                                size: 18,
+                                color: c.receptionConfirmee
+                                    ? AppColors.primaireFonce
+                                    : AppColors.texteSecondaire,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Expanded(
+                                child: Text(
+                                  c.receptionConfirmee
+                                      ? 'Réception confirmée par le client'
+                                      : 'En attente de confirmation du client',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        fontWeight: c.receptionConfirmee
+                                            ? FontWeight.w700
+                                            : null,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: AppSpacing.s),
                     ],
                   ],

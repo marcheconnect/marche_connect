@@ -87,6 +87,9 @@ dependencies:
   # NAVIGATEUR (PWA seulement) : met à jour le titre de l'onglet et la
   # description meta de chaque page (référencement Google).
   web: ^1.1.2
+  # APPELS HTTP : recherche d'adresse (Photon) et itinéraire (OSRM)
+  # utilisés par les cartes OpenStreetMap.
+  http: ^1.6.0
   firebase_core: ^5.2.0
   firebase_auth: ^7.1.0
   cloud_firestore: ^7.2.0

@@ -6,10 +6,13 @@
     "start_url": "/etals",
     "scope": "/",
     "display": "standalone",
-    "background_color": "#F6F7F5",
-    "theme_color": "#FF8A1F",
+    "background_color": "#010803",
+    "theme_color": "#032819",
     "orientation": "portrait-primary",
-    "categories": ["shopping", "food"],
+    "categories": [
+        "shopping",
+        "food"
+    ],
     "prefer_related_applications": false,
     "icons": [
         {

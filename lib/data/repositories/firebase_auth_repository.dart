@@ -2,6 +2,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../core/firebase_pret.dart';
 import '../models/models.dart';
 import 'auth_repository.dart';
 
@@ -9,17 +10,23 @@ class FirebaseAuthRepository implements AuthRepository {
   FirebaseAuthRepository({
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  })  : _authDonne = auth,
+        _firestoreDonne = firestore;
 
-  final FirebaseAuth _auth;
-  final FirebaseFirestore _firestore;
+  // Construction sans accès à Firebase (il peut encore démarrer).
+  final FirebaseAuth? _authDonne;
+  final FirebaseFirestore? _firestoreDonne;
+
+  FirebaseAuth get _auth => _authDonne ?? FirebaseAuth.instance;
+  FirebaseFirestore get _firestore =>
+      _firestoreDonne ?? FirebaseFirestore.instance;
 
   @override
   Future<Utilisateur> connecter({
     required String email,
     required String motDePasse,
   }) async {
+    await assurerFirebase();
     final credential = await _auth.signInWithEmailAndPassword(
       email: email.trim().toLowerCase(),
       password: motDePasse,
@@ -64,6 +71,7 @@ class FirebaseAuthRepository implements AuthRepository {
       throw ArgumentError('La commune est obligatoire.');
     }
 
+    await assurerFirebase();
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim().toLowerCase(),
       password: motDePasse,
@@ -97,6 +105,7 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> deconnecter() async {
+    await assurerFirebase();
     await _auth.signOut();
   }
 }

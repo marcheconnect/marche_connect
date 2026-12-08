@@ -119,6 +119,8 @@ class Commande {
     this.confirmeeLe,
     this.livreurId,
     this.saisieAssistee = false,
+    this.receptionConfirmee = false,
+    this.receptionConfirmeeLe,
   });
 
   /// Identifiant technique unique (ex. "c-0001").
@@ -174,6 +176,12 @@ class Commande {
   /// pour un client sans smartphone (mode assisté).
   final bool saisieAssistee;
 
+  /// Le client a appuyé sur « J'ai reçu ma commande » après la remise.
+  final bool receptionConfirmee;
+
+  /// Moment de cette confirmation (le commerçant est ainsi prévenu).
+  final DateTime? receptionConfirmeeLe;
+
   // -------------------------------------------------------------------
   //  Calculs (getters) : jamais stockés, toujours recalculés
   // -------------------------------------------------------------------
@@ -209,6 +217,8 @@ class Commande {
     StatutPaiement? statutPaiement,
     DateTime? confirmeeLe,
     String? livreurId,
+    bool? receptionConfirmee,
+    DateTime? receptionConfirmeeLe,
   }) {
     return Commande(
       id: id,
@@ -231,6 +241,9 @@ class Commande {
       confirmeeLe: confirmeeLe ?? this.confirmeeLe,
       livreurId: livreurId ?? this.livreurId,
       saisieAssistee: saisieAssistee,
+      receptionConfirmee: receptionConfirmee ?? this.receptionConfirmee,
+      receptionConfirmeeLe:
+          receptionConfirmeeLe ?? this.receptionConfirmeeLe,
     );
   }
 
@@ -270,6 +283,8 @@ class Commande {
       confirmeeLe: lireDate('confirmeeLe'),
       livreurId: json['livreurId'] as String?,
       saisieAssistee: json['saisieAssistee'] as bool? ?? false,
+      receptionConfirmee: json['receptionConfirmee'] as bool? ?? false,
+      receptionConfirmeeLe: lireDate('receptionConfirmeeLe'),
     );
   }
 
@@ -294,5 +309,7 @@ class Commande {
     'confirmeeLe': confirmeeLe?.toIso8601String(),
     'livreurId': livreurId,
     'saisieAssistee': saisieAssistee,
+    'receptionConfirmee': receptionConfirmee,
+    'receptionConfirmeeLe': receptionConfirmeeLe?.toIso8601String(),
   };
 }

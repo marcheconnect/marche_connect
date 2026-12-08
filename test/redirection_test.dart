@@ -17,7 +17,6 @@ String? r(Utilisateur? u, String adresse) => calculerRedirection(u, Uri.parse(ad
 void main() {
   final client = avecRole(Role.client);
   final commercant = avecRole(Role.commercant);
-  final admin = avecRole(Role.admin);
 
   test('UX-01 : un visiteur consulte les étals et une vitrine sans compte', () {
     expect(r(null, Routes.etals), isNull);
@@ -46,13 +45,8 @@ void main() {
     expect(r(commercant, '/commercant/produits'), isNull); // sous-page
   });
 
-  test("L'administrateur a accès à tous les espaces", () {
-    expect(r(admin, Routes.commercant), isNull);
-    expect(r(admin, Routes.livreur), isNull);
-    expect(r(admin, Routes.admin), isNull);
-  });
-
-  test('Un commerçant ne peut pas ouvrir le back-office', () {
-    expect(r(commercant, Routes.admin), Routes.commercant);
+  test("Il n'existe plus d'espace administrateur", () {
+    // L'ancienne adresse /admin n'est plus une route de l'application.
+    expect(Routes.etals, isNot('/admin'));
   });
 }

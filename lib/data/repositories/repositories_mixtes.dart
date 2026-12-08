@@ -295,4 +295,8 @@ class CommandeRepositoryMixte implements CommandeRepository {
     if (resultat != null || !afficherEtalsDemo) return resultat;
     return _demo.validerRemise(contenuQrOuNumero);
   }
+
+  @override
+  Future<Commande> confirmerReception(String commandeId) =>
+      _parCommande(commandeId).confirmerReception(commandeId);
 }

@@ -92,28 +92,15 @@ void main() {
       );
     });
 
-    test('Refus d’inscription comme commerçant ou administrateur', () {
-      expect(
-        () => auth.inscrire(
-          email: 'test@test.com',
-          motDePasse: 'secret123',
-          nom: 'Test',
-          role: Role.admin,
-          commune: Commune.cocody,
-        ),
-        throwsArgumentError,
-      );
+    test('Un ancien profil « admin » devient client (plus d’administrateur)', () {
+      final utilisateur = Utilisateur.fromJson({
+        'id': 'u-4',
+        'nom': 'Ancien administrateur',
+        'role': 'admin',
+      });
 
-      expect(
-        () => auth.inscrire(
-          email: 'test2@test.com',
-          motDePasse: 'secret123',
-          nom: 'Test',
-          role: Role.commercant,
-          commune: Commune.cocody,
-        ),
-        throwsArgumentError,
-      );
+      expect(utilisateur.role, Role.client);
+      expect(utilisateur.profils, {Role.client});
     });
   });
 

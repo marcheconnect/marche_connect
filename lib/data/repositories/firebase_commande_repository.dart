@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../core/firebase_pret.dart';
 import '../models/models.dart';
 import 'commande_repository.dart';
 
@@ -10,11 +11,17 @@ class FirebaseCommandeRepository implements CommandeRepository {
   FirebaseCommandeRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+  })  : _firestoreDonne = firestore,
+        _authDonne = auth;
 
-  final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
+  // Rien n'est touché ici : Firebase peut encore démarrer pendant que
+  // l'écran de lancement est affiché.
+  final FirebaseFirestore? _firestoreDonne;
+  final FirebaseAuth? _authDonne;
+
+  FirebaseFirestore get _firestore =>
+      _firestoreDonne ?? FirebaseFirestore.instance;
+  FirebaseAuth get _auth => _authDonne ?? FirebaseAuth.instance;
 
   CollectionReference<Map<String, dynamic>> get _commandes =>
       _firestore.collection('commandes');
@@ -212,6 +219,7 @@ class FirebaseCommandeRepository implements CommandeRepository {
 
   @override
   Future<Commande?> trouverCommande(String id) async {
+    await assurerFirebase();
     final document = await _commandes.doc(id).get();
 
     if (!document.exists) return null;
@@ -227,6 +235,7 @@ class FirebaseCommandeRepository implements CommandeRepository {
 
   @override
   Future<Commande?> trouverParNumero(String numero) async {
+    await assurerFirebase();
     final resultat = await (await _requeteParNumero(numero.trim()))
         .limit(1)
         .get();
@@ -256,6 +265,8 @@ class FirebaseCommandeRepository implements CommandeRepository {
       requete = requete.where('livreurId', isEqualTo: _uid);
     } else if (role == Role.client.name) {
       requete = requete.where('clientId', isEqualTo: _uid);
+    } else {
+      throw StateError('Profil non autorisé.');
     }
 
     return requete;
@@ -264,8 +275,6 @@ class FirebaseCommandeRepository implements CommandeRepository {
   Future<bool> _peutVoir(Commande commande) async {
     final profil = await _profil();
     final role = profil['role'];
-
-    if (role == Role.admin.name) return true;
 
     if (role == Role.client.name) {
       return commande.clientId == _uid;
@@ -289,6 +298,7 @@ class FirebaseCommandeRepository implements CommandeRepository {
 
   @override
   Future<List<Commande>> commandesDuClient(String clientId) async {
+    await assurerFirebase();
     await _exigerRole([Role.client]);
 
     if (clientId != _uid) {
@@ -307,6 +317,7 @@ class FirebaseCommandeRepository implements CommandeRepository {
 
   @override
   Future<List<Commande>> commandesDeLEtal(String etalId) async {
+    await assurerFirebase();
     await _exigerRole([Role.commercant]);
 
     if (!await _estProprietaire(etalId)) {
@@ -325,6 +336,7 @@ class FirebaseCommandeRepository implements CommandeRepository {
 
   @override
   Future<List<Commande>> missionsDuLivreur(String livreurId) async {
+    await assurerFirebase();
     await _exigerRole([Role.livreur]);
 
     if (livreurId != _uid) {
@@ -349,6 +361,7 @@ class FirebaseCommandeRepository implements CommandeRepository {
 
   @override
   Future<List<Commande>> commandesDisponibles(Commune commune) async {
+    await assurerFirebase();
     await _exigerRole([Role.livreur]);
 
     final profil = await _profil();
@@ -555,6 +568,44 @@ class FirebaseCommandeRepository implements CommandeRepository {
       transaction.update(reference, miseAJour.toJson());
 
       return miseAJour;
+    });
+  }
+
+  @override
+  Future<Commande> confirmerReception(String commandeId) async {
+    final reference = _commandes.doc(commandeId);
+    final uid = _uid;
+
+    return _firestore.runTransaction<Commande>((transaction) async {
+      final document = await transaction.get(reference);
+
+      if (!document.exists) {
+        throw StateError('Commande introuvable.');
+      }
+
+      final commande = _convertir(document);
+
+      if (commande.clientId != uid) {
+        throw StateError('Seul le client de cette commande peut confirmer.');
+      }
+
+      if (commande.statut != StatutCommande.livree) {
+        throw StateError('La commande doit être livrée avant confirmation.');
+      }
+
+      final confirmeeLe = DateTime.now();
+
+      // Mise à jour partielle : les règles Firestore n'autorisent le
+      // client qu'à ces deux champs.
+      transaction.update(reference, {
+        'receptionConfirmee': true,
+        'receptionConfirmeeLe': confirmeeLe.toIso8601String(),
+      });
+
+      return commande.copyWith(
+        receptionConfirmee: true,
+        receptionConfirmeeLe: confirmeeLe,
+      );
     });
   }
 }

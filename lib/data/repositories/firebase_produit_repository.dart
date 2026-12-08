@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../core/firebase_pret.dart';
 import '../models/models.dart';
 import 'produit_repository.dart';
 
@@ -8,11 +9,17 @@ class FirebaseProduitRepository implements ProduitRepository {
   FirebaseProduitRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+  })  : _firestoreDonne = firestore,
+        _authDonne = auth;
 
-  final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
+  // Construction sans toucher Firebase : l'écran de lancement est déjà
+  // affiché quand ce dépôt est créé.
+  final FirebaseFirestore? _firestoreDonne;
+  final FirebaseAuth? _authDonne;
+
+  FirebaseFirestore get _firestore =>
+      _firestoreDonne ?? FirebaseFirestore.instance;
+  FirebaseAuth get _auth => _authDonne ?? FirebaseAuth.instance;
 
   CollectionReference<Map<String, dynamic>> get _produits =>
       _firestore.collection('produits');
@@ -42,6 +49,7 @@ class FirebaseProduitRepository implements ProduitRepository {
     String etalId, {
     bool inclureEpuises = false,
   }) async {
+    await assurerFirebase();
     var requete = _produits.where('etalId', isEqualTo: etalId);
 
     if (!inclureEpuises) {
@@ -54,6 +62,7 @@ class FirebaseProduitRepository implements ProduitRepository {
 
   @override
   Future<Produit?> trouverProduit(String id) async {
+    await assurerFirebase();
     final doc = await _produits.doc(id).get();
 
     if (!doc.exists || doc.data() == null) {

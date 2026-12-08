@@ -37,8 +37,8 @@ class BoutonChangerProfil extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final utilisateur = ref.watch(sessionProvider);
 
-    // Visiteur ou administrateur : aucun bouton.
-    if (utilisateur == null || utilisateur.role == Role.admin) {
+    // Visiteur : aucun bouton.
+    if (utilisateur == null) {
       return const SizedBox.shrink();
     }
 

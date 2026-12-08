@@ -1,0 +1,29 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "marcheconnect-4858e",
+          "appId": "1:1014390202935:android:bfb501284784b626a6d5b2",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "marcheconnect-4858e",
+          "configurations": {
+            "android": "1:1014390202935:android:bfb501284784b626a6d5b2",
+            "ios": "1:1014390202935:ios:f98b5256eec3f33ba6d5b2",
+            "web": "1:1014390202935:web:c75b9b4811f25241a6d5b2"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "europe-west1",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

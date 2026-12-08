@@ -1,0 +1,86 @@
+# MARCHÉ_CONNECT
+
+Application Flutter (Android, iOS, Web/PWA) qui relie les commerçants des
+marchés d'Abidjan et leurs clients.
+
+## Corrections apportées dans cette version
+
+1. **Démarrage immédiat, sans page sombre**
+   - L'écran de lancement s'affiche dès l'ouverture : Firebase et le
+     manifeste des images sont préparés **pendant** le chargement, plus
+     avant. Il n'y a donc plus de page sombre d'attente.
+   - La photo du marché reste **entière et nette** (`BoxFit.contain`,
+     aucun recadrage ni masque) ; le fond flouté autour est **animé**
+     (zoom lent + halo doré).
+   - **Barre de chargement dorée** avec pourcentage, affichée
+     **3 secondes**, puis fondu vers l'accueil.
+
+2. **Réclamations traitées uniquement par le commerçant**
+   - Chaque réclamation est rattachée à l'étal concerné.
+   - Seul le commerçant propriétaire la reçoit, dans son onglet
+     **Réclamations** (pastille avec le nombre à traiter) : il peut
+     rembourser ou rejeter avec un message au client.
+   - Les règles Firestore interdisent toute lecture ou réponse par un
+     autre compte.
+
+3. **« J'ai reçu ma commande »**
+   - Sur le ticket d'une commande livrée, le client confirme la réception.
+   - Le commerçant voit aussitôt « Réception confirmée par le client »
+     (ou « En attente de confirmation du client ») dans ses commandes.
+
+4. **Plus de comptes de test ni d'espace administrateur**
+   - Aucun identifiant de démonstration n'est proposé sur l'écran de
+     connexion.
+   - Le rôle administrateur et toutes ses pages ont été supprimés : les
+     comptes sont Client, Commerçant ou Livreur.
+
+5. **Lancement / configuration corrigés**
+   - `assets/images/sacs_filigrane.png` restauré (déclaré dans
+     `pubspec.yaml`).
+   - `http` déclaré dans `pubspec.yaml` (cartes OpenStreetMap).
+   - Si Firebase ne peut pas démarrer (téléphone hors ligne), l'application
+     s'ouvre quand même en mode démonstration.
+   - Écran natif Android/iOS : fond vert sombre uni (`flutter_native_splash`).
+   - `android/gradle.properties` : `android.useAndroidX=true`, réglage
+     mémoire Gradle et `kotlin.incremental=false`.
+   - Plugin Kotlin 2.4.0 (requis par `firebase-auth` 25).
+   - Vérifié : `flutter build apk --debug` produit bien l'APK.
+
+## Lancer le projet
+
+```bash
+flutter pub get
+flutter run
+```
+
+Pour un APK de test :
+
+```bash
+flutter build apk --debug
+```
+
+## Où vont les réclamations ?
+
+- Étals de démonstration (`e-…`) : enregistrement local (Hive /
+  IndexedDB), visible dans l'onglet Réclamations du commerçant.
+- Vrais étals : Firestore (`collection litiges`) **et** copie locale.
+
+Pour le partage multi-appareils, déployez les règles Firestore :
+
+```bash
+firebase deploy --only firestore:rules
+```
+
+Les règles autorisent un client à créer une réclamation sur **sa** commande
+livrée, et seul le propriétaire de l'étal à la lire et à y répondre.
+
+## Remarque Android 12+
+
+Android 12 et plus imposent un écran système. Il reprend la couleur verte
+sombre de l'application, le temps que Flutter affiche la photo.
+
+## Tests
+
+```bash
+flutter test
+```

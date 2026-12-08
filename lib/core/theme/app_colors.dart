@@ -20,8 +20,8 @@ abstract final class AppColors {
   static const Color accentClair = Color(0xFFFFF0DD);
   static const Color or = Color(0xFFD8A72E);
 
-  // Vert secondaire
-  static const Color secondaire = vertDrapeau;
+  // Vert secondaire (assez foncé pour un texte blanc lisible dessus)
+  static const Color secondaire = Color(0xFF00753A);
   static const Color secondaireFonce = Color(0xFF064526);
   static const Color secondaireClair = Color(0xFFE8F5EC);
 

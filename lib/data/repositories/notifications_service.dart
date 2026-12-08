@@ -21,6 +21,7 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 class Notif {
   const Notif({
@@ -118,6 +119,8 @@ class NotificationsService {
 
   /// Mes notifications (les plus récentes d'abord), en direct.
   static Stream<List<Notif>> enDirect(String uid) {
+    // Sans serveur configuré (mode démo, tests), la cloche reste vide.
+    if (Firebase.apps.isEmpty) return Stream.value(const <Notif>[]);
     return _notifications
         .where('destinataireId', isEqualTo: uid)
         .snapshots()
