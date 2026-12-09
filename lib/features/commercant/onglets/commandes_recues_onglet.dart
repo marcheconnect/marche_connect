@@ -9,10 +9,8 @@
 //    4. Terminées     → repliées
 //
 //  MAR-06 : les commandes sont REGROUPÉES pour ne pas gêner la vente,
-//  et la liste se met à jour toute seule toutes les 30 secondes.
+//  et la liste se met à jour EN DIRECT (Firestore), sans actualisation.
 // =====================================================================
-
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -30,36 +28,11 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/models.dart';
 import '../commercant_providers.dart';
 
-class CommandesRecuesOnglet extends ConsumerStatefulWidget {
+class CommandesRecuesOnglet extends ConsumerWidget {
   const CommandesRecuesOnglet({super.key});
 
   @override
-  ConsumerState<CommandesRecuesOnglet> createState() =>
-      _CommandesRecuesOngletState();
-}
-
-class _CommandesRecuesOngletState extends ConsumerState<CommandesRecuesOnglet> {
-  Timer? _actualisation;
-
-  @override
-  void initState() {
-    super.initState();
-    // Avec la vraie API, une notification (WhatsApp, son) préviendra
-    // en plus le commerçant (MAR-06).
-    _actualisation = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => ref.invalidate(commandesRecuesProvider),
-    );
-  }
-
-  @override
-  void dispose() {
-    _actualisation?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final commandes = ref.watch(commandesRecuesProvider);
 
     return commandes.when(
@@ -79,76 +52,73 @@ class _CommandesRecuesOngletState extends ConsumerState<CommandesRecuesOnglet> {
         ];
         final terminees = liste.where((c) => c.statut.estTerminee).toList();
 
-        return RefreshIndicator(
-          onRefresh: () => ref.refresh(commandesRecuesProvider.future),
-          child: ListView(
-            // Marge du bas : le bouton flottant ne cache pas la dernière carte.
-            padding: Ecran.padding(context, maxWidth: 820).copyWith(bottom: 96),
-            children: [
-              _Resume(nbNouvelles: aConfirmer.length),
-              const SizedBox(height: AppSpacing.m),
-              _Section(titre: 'À confirmer', commandes: aConfirmer),
-              _Section(titre: 'À préparer', commandes: aPreparer),
-              _Section(titre: 'Prêtes', commandes: pretes),
-              if (terminees.isNotEmpty)
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  title: Text('Terminées (${terminees.length})'),
-                  children: [
-                    for (final c in terminees) ...[
-                      CarteCommande(
-                        commande: c,
-                        titre: c.nomClient,
-                        onTap: () => context.push(Routes.ticket(c.id)),
-                      ),
-                      if (c.statut == StatutCommande.livree)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            left: AppSpacing.s,
-                            top: AppSpacing.xs,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                c.receptionConfirmee
-                                    ? Icons.verified
-                                    : Icons.hourglass_bottom,
-                                size: 18,
-                                color: c.receptionConfirmee
-                                    ? AppColors.primaireFonce
-                                    : AppColors.texteSecondaire,
-                              ),
-                              const SizedBox(width: AppSpacing.xs),
-                              Expanded(
-                                child: Text(
-                                  c.receptionConfirmee
-                                      ? 'Réception confirmée par le client'
-                                      : 'En attente de confirmation du client',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
-                                      ?.copyWith(
-                                        fontWeight: c.receptionConfirmee
-                                            ? FontWeight.w700
-                                            : null,
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
+        return ListView(
+          // Marge du bas : le bouton flottant ne cache pas la dernière carte.
+          padding: Ecran.padding(context, maxWidth: 820).copyWith(bottom: 96),
+          children: [
+            _Resume(nbNouvelles: aConfirmer.length),
+            const SizedBox(height: AppSpacing.m),
+            _Section(titre: 'À confirmer', commandes: aConfirmer),
+            _Section(titre: 'À préparer', commandes: aPreparer),
+            _Section(titre: 'Prêtes', commandes: pretes),
+            if (terminees.isNotEmpty)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text('Terminées (${terminees.length})'),
+                children: [
+                  for (final c in terminees) ...[
+                    CarteCommande(
+                      commande: c,
+                      titre: c.nomClient,
+                      onTap: () => context.push(Routes.ticket(c.id)),
+                    ),
+                    if (c.statut == StatutCommande.livree)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          left: AppSpacing.s,
+                          top: AppSpacing.xs,
                         ),
-                      const SizedBox(height: AppSpacing.s),
-                    ],
+                        child: Row(
+                          children: [
+                            Icon(
+                              c.receptionConfirmee
+                                  ? Icons.verified
+                                  : Icons.hourglass_bottom,
+                              size: 18,
+                              color: c.receptionConfirmee
+                                  ? AppColors.primaireFonce
+                                  : AppColors.texteSecondaire,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Expanded(
+                              child: Text(
+                                c.receptionConfirmee
+                                    ? 'Réception confirmée par le client'
+                                    : 'En attente de confirmation du client',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      fontWeight: c.receptionConfirmee
+                                          ? FontWeight.w700
+                                          : null,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: AppSpacing.s),
                   ],
-                ),
-              if (liste.isEmpty)
-                const EtatVide(
-                  titre: 'Pas encore de commande',
-                  message: 'Partagez le QR de votre étal pour recevoir des commandes.',
-                  icone: Icons.inbox,
-                ),
-            ],
-          ),
+                ],
+              ),
+            if (liste.isEmpty)
+              const EtatVide(
+                titre: 'Pas encore de commande',
+                message: 'Partagez le QR de votre étal pour recevoir des commandes.',
+                icone: Icons.inbox,
+              ),
+          ],
         );
       },
     );

@@ -14,7 +14,6 @@
 //   └───────────────────────────────────────────────┘
 // =====================================================================
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,7 +29,6 @@ import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
-import '../../data/repositories/providers.dart';
 import '../auth/changer_profil.dart';
 import '../auth/session_provider.dart';
 import '../legal/lien_confidentialite.dart';
@@ -63,8 +61,6 @@ class ListeEtalsScreen extends ConsumerWidget {
         // Logo de la marque dans la barre verte.
         title: const LogoMarcheConnect(surBarre: true),
         actions: [
-          // Développement uniquement : simuler une coupure réseau.
-          if (kDebugMode) const _BoutonCoupureReseau(),
           if (utilisateur == null)
             const _BoutonsVisiteur()
           else ...[
@@ -348,33 +344,6 @@ class _BoutonsVisiteur extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-/// (Développement) Bouton 📶 qui coupe / rétablit le réseau SIMULÉ,
-/// pour tester le mode hors ligne sans débrancher le Wi-Fi.
-class _BoutonCoupureReseau extends ConsumerStatefulWidget {
-  const _BoutonCoupureReseau();
-
-  @override
-  ConsumerState<_BoutonCoupureReseau> createState() =>
-      _BoutonCoupureReseauState();
-}
-
-class _BoutonCoupureReseauState extends ConsumerState<_BoutonCoupureReseau> {
-  @override
-  Widget build(BuildContext context) {
-    final db = ref.watch(mockDatabaseProvider);
-    return IconButton(
-      tooltip: db.reseauCoupe
-          ? 'Rétablir le réseau (démo)'
-          : 'Couper le réseau (démo)',
-      icon: Icon(db.reseauCoupe ? Icons.wifi_off : Icons.wifi),
-      onPressed: () {
-        setState(() => db.reseauCoupe = !db.reseauCoupe);
-        ref.invalidate(etalsFiltresProvider); // recharge la liste
-      },
     );
   }
 }

@@ -174,7 +174,7 @@ class FirebaseEtalRepository implements EtalRepository {
         })
         .toList();
 
-    // Étals mis en avant d'abord (comme dans la démo).
+    // Étals mis en avant d'abord.
     resultat.sort((a, b) {
       if (a.misEnAvant != b.misEnAvant) return a.misEnAvant ? -1 : 1;
       return 0;

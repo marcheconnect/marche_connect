@@ -11,12 +11,13 @@
 //    ⚠ Activez la localisation (GPS) du téléphone.   [Réessayer]
 //
 //  Envoi au plus toutes les 10 s : assez pour un suivi fluide, sans
-//  consommer trop de données mobiles (UX-03).
+//  consommer trop de données mobiles (UX-03). La dernière position est
+//  réenvoyée toutes les 10 s même à l'arrêt, pour que le client voie
+//  un suivi vivant (« il y a 5 s »).
 // =====================================================================
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,6 +44,12 @@ class _PartagePositionState extends ConsumerState<PartagePosition> {
   /// Abonnement au flux GPS (null = partage arrêté).
   StreamSubscription<Coordonnees>? _abonnement;
 
+  /// Réenvoi régulier de la dernière position (même à l'arrêt).
+  Timer? _minuteur;
+
+  /// Dernière position mesurée par le GPS.
+  Coordonnees? _derniere;
+
   /// Commandes « En livraison » dont on partage la position.
   List<Commande> _enRoute = const [];
 
@@ -61,6 +68,7 @@ class _PartagePositionState extends ConsumerState<PartagePosition> {
   @override
   void dispose() {
     _abonnement?.cancel(); // on quitte l'écran : on arrête le GPS
+    _minuteur?.cancel();
     super.dispose();
   }
 
@@ -85,7 +93,10 @@ class _PartagePositionState extends ConsumerState<PartagePosition> {
         .read(sourcePositionProvider)
         .suivre()
         .listen(
-          _surPosition,
+          (c) {
+            _derniere = c;
+            _envoyer(c);
+          },
           onError: (Object e) {
             _arreter();
             if (mounted) {
@@ -97,16 +108,25 @@ class _PartagePositionState extends ConsumerState<PartagePosition> {
             }
           },
         );
+    // Même sans déplacement, on repousse la dernière position connue :
+    // le client voit « position il y a 5 s » au lieu d'un point figé.
+    _minuteur = Timer.periodic(PartagePosition.intervalleEnvoi, (_) {
+      final derniere = _derniere;
+      if (derniere != null) _envoyer(derniere);
+    });
   }
 
   void _arreter() {
     _abonnement?.cancel();
     _abonnement = null;
+    _minuteur?.cancel();
+    _minuteur = null;
     _dernierEnvoi = null;
   }
 
-  /// Nouvelle position mesurée : on l'envoie (au plus toutes les 10 s).
-  Future<void> _surPosition(Coordonnees c) async {
+  /// Envoie la position (au plus toutes les 10 s) pour chaque commande
+  /// en cours de livraison. Firestore la pousse au client instantanément.
+  Future<void> _envoyer(Coordonnees c) async {
     final maintenant = DateTime.now();
     if (_dernierEnvoi != null &&
         maintenant.difference(_dernierEnvoi!) <
@@ -152,11 +172,6 @@ class _PartagePositionState extends ConsumerState<PartagePosition> {
   Widget build(BuildContext context) {
     // Chaque changement des missions (récupérée, remise…) relance la synchro.
     ref.listen(missionsProvider, (_, suivant) => _synchroniser(suivant.value));
-    // Changement de source (interrupteur « Simuler ») : on redémarre.
-    ref.listen(sourcePositionProvider, (_, _) {
-      _arreter();
-      if (_enRoute.isNotEmpty) _demarrer();
-    });
 
     if (_enRoute.isEmpty) return const SizedBox.shrink();
 
@@ -205,18 +220,6 @@ class _PartagePositionState extends ConsumerState<PartagePosition> {
                   },
                   child: const Text('Réessayer'),
                 ),
-                // Développement : trajet simulé si pas de GPS (ordinateur).
-                if (kDebugMode)
-                  TextButton(
-                    onPressed: () => ref
-                        .read(simulationPositionProvider.notifier)
-                        .basculer(),
-                    child: Text(
-                      ref.watch(simulationPositionProvider)
-                          ? 'Utiliser le GPS'
-                          : 'Simuler le trajet (démo)',
-                    ),
-                  ),
               ],
             ),
         ],

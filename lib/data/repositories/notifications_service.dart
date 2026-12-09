@@ -119,7 +119,7 @@ class NotificationsService {
 
   /// Mes notifications (les plus récentes d'abord), en direct.
   static Stream<List<Notif>> enDirect(String uid) {
-    // Sans serveur configuré (mode démo, tests), la cloche reste vide.
+    // Firebase non encore initialisé (tests) : la cloche reste vide.
     if (Firebase.apps.isEmpty) return Stream.value(const <Notif>[]);
     return _notifications
         .where('destinataireId', isEqualTo: uid)

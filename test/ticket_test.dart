@@ -8,7 +8,6 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:marche_connect/core/router/app_router.dart';
 import 'package:marche_connect/core/router/routes.dart';
-import 'package:marche_connect/data/repositories/providers.dart';
 import 'package:marche_connect/features/auth/session_provider.dart';
 
 import 'helpers.dart';

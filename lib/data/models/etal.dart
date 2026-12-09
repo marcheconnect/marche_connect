@@ -32,8 +32,7 @@ class Etal {
   /// Identifiant unique de l'étal.
   final String id;
 
-  /// UID Firebase du commerçant propriétaire.
-  /// Facultatif pour conserver la compatibilité avec les étals mock.
+  /// UID Firebase du commerçant propriétaire (facultatif).
   final String? proprietaireUid;
 
   final String nom;

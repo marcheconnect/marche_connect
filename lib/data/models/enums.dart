@@ -35,7 +35,7 @@ enum Commune {
   /// Texte affiché à l'utilisateur.
   final String libelle;
 
-  /// Commune du pilote (étals et livreurs de démonstration déjà présents).
+  /// Commune du pilote (des étals et des livreurs y sont déjà actifs).
   final bool pilote;
 }
 

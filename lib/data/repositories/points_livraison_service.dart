@@ -76,4 +76,21 @@ class PointsLivraison {
       return null;
     }
   }
+
+  /// Point exact déjà enregistré pour une commande (null si inconnu).
+  /// Sert au client pour afficher sa destination sur la carte du suivi.
+  static Future<LatLng?> pointDeCommande(String commandeId) async {
+    try {
+      final document = await _points.doc(commandeId).get();
+      final donnees = document.data();
+      if (!document.exists || donnees == null) return null;
+
+      return LatLng(
+        (donnees['latitude'] as num).toDouble(),
+        (donnees['longitude'] as num).toDouble(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }

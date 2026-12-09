@@ -1,7 +1,8 @@
 // =====================================================================
 //  commercant_providers.dart : DONNÉES et ACTIONS de l'espace commerçant
 //
-//  - Données (FutureProvider) : mon étal, mes produits, commandes reçues.
+//  - Données : mon étal, mes produits, commandes reçues (EN DIRECT
+//    pour les commandes : Firestore pousse chaque changement).
 //  - Actions (CommercantActions) : chaque action appelle le repository
 //    PUIS « invalide » la liste concernée → elle se recharge et l'écran
 //    se met à jour tout seul.
@@ -37,13 +38,14 @@ final mesProduitsProvider = FutureProvider.autoDispose<List<Produit>>((
       .listerProduits(id, inclureEpuises: true);
 });
 
-/// Commandes reçues par mon étal, la plus récente en premier.
-final commandesRecuesProvider = FutureProvider.autoDispose<List<Commande>>((
+/// Commandes reçues par mon étal, EN DIRECT, la plus récente en premier.
+/// Firestore pousse chaque nouvelle commande ou changement de statut.
+final commandesRecuesProvider = StreamProvider.autoDispose<List<Commande>>((
   ref,
-) async {
+) {
   final id = ref.watch(monEtalIdProvider);
-  if (id == null) return [];
-  return ref.watch(commandeRepositoryProvider).commandesDeLEtal(id);
+  if (id == null) return Stream.value(const <Commande>[]);
+  return ref.watch(commandeRepositoryProvider).suivreCommandesDeLEtal(id);
 });
 
 /// Nombre de commandes qui attendent une réponse (pastille de l'onglet).
@@ -195,10 +197,10 @@ class CommercantActions {
   // ---------- Commandes ----------
 
   Future<void> changerStatut(Commande commande, StatutCommande statut) async {
+    // La liste des commandes est un flux : Firestore la met à jour seul.
     await _ref
         .read(commandeRepositoryProvider)
         .changerStatut(commande.id, statut);
-    _ref.invalidate(commandesRecuesProvider);
   }
 
   /// Réponse du commerçant à une réclamation de SON étal.
@@ -236,7 +238,6 @@ class CommercantActions {
       commande.id,
       StatutCommande.confirmee,
     );
-    _ref.invalidate(commandesRecuesProvider);
     return confirmee;
   }
 }

@@ -79,7 +79,7 @@ class LivraisonsService {
   /// chaque changement : une course prise par un autre livreur sort
   /// immédiatement de la liste.
   Stream<List<Commande>> disponiblesEnDirect() {
-    // Sans serveur configuré (mode démo, tests) : aucune course distante.
+    // Firebase non encore initialisé (tests) : aucune course distante.
     if (Firebase.apps.isEmpty) return Stream.value(const <Commande>[]);
     return _commandes
         .where('modeLivraison', isEqualTo: ModeLivraison.livraison.name)

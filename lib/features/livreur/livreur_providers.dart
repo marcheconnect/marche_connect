@@ -20,22 +20,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../core/firebase_pret.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/livraisons_service.dart';
 import '../../data/repositories/notifications_service.dart';
 import '../../data/repositories/providers.dart';
 import '../auth/session_provider.dart';
-import 'gains_historique.dart';
 import 'routage_osm.dart';
 
 /// Missions du livreur connecté : commandes acceptées, prêtes ou en route.
-final missionsProvider = FutureProvider.autoDispose<List<Commande>>((
-  ref,
-) async {
+/// EN DIRECT : chaque changement de statut est poussé par Firestore.
+final missionsProvider = StreamProvider.autoDispose<List<Commande>>((ref) {
   final livreur = ref.watch(sessionProvider);
-  if (livreur == null) return [];
-  return ref.watch(commandeRepositoryProvider).missionsDuLivreur(livreur.id);
+  if (livreur == null) return Stream.value(const <Commande>[]);
+  return ref
+      .watch(commandeRepositoryProvider)
+      .suivreMissionsDuLivreur(livreur.id);
 });
 
 // ---------------------------------------------------------------------
@@ -52,23 +51,6 @@ final disponiblesBrutesProvider = StreamProvider.autoDispose<List<Commande>>((
 ) {
   final livreurId = ref.watch(sessionProvider.select((u) => u?.id));
   if (livreurId == null) return Stream.value(const <Commande>[]);
-
-  // Mode démonstration / tests : les courses viennent de la base de démo,
-  // toutes communes confondues.
-  if (!firebasePrete) {
-    final repo = ref.read(commandeRepositoryProvider);
-    return Stream.fromFuture(
-      Future.wait([
-        for (final commune in Commune.values) repo.commandesDisponibles(commune),
-      ]).then((listes) {
-        final parId = <String, Commande>{
-          for (final liste in listes)
-            for (final commande in liste) commande.id: commande,
-        };
-        return parId.values.toList();
-      }),
-    );
-  }
 
   return ref.watch(livraisonsServiceProvider).disponiblesEnDirect();
 });
@@ -168,12 +150,10 @@ class LivreurActions {
   Future<bool> accepter(Commande commande) async {
     final livreur = _ref.read(sessionProvider);
     if (livreur == null) return false;
-    final acceptee = firebasePrete
-        ? await _ref.read(livraisonsServiceProvider).accepter(commande.id)
-        : await _ref
-              .read(commandeRepositoryProvider)
-              .accepterLivraison(commande.id, livreur.id);
-    _ref.invalidate(missionsProvider); // recharge « Mes courses »
+    // Réservation atomique côté serveur : un seul livreur gagne la course.
+    final acceptee = await _ref
+        .read(livraisonsServiceProvider)
+        .accepter(commande.id);
 
     if (acceptee != null) {
       // Le client et le commerçant savent qui prend la course.
@@ -204,7 +184,6 @@ class LivreurActions {
     await _ref
         .read(commandeRepositoryProvider)
         .changerStatut(commande.id, StatutCommande.enLivraison);
-    _ref.invalidate(missionsProvider);
 
     // Le client sait que sa commande est en route.
     await NotificationsService.envoyer(
@@ -224,8 +203,6 @@ class LivreurActions {
     final commande = await _ref
         .read(commandeRepositoryProvider)
         .validerRemise(qrOuCode);
-    _ref.invalidate(missionsProvider);
-    _ref.invalidate(historiqueLivreurProvider); // met à jour gains et historique
 
     if (commande != null) {
       await NotificationsService.envoyer(

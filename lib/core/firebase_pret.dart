@@ -16,12 +16,8 @@ Future<void>? _pret;
 
 /// Initialise Firebase une seule fois (les appels suivants réutilisent
 /// le même travail). Un échec (hors ligne…) ne bloque pas l'application :
-/// le mode démonstration prend le relais.
+/// les dépôts réessaient à l'appel suivant.
 Future<void> assurerFirebase() => _pret ??= _initialiser();
-
-/// Vrai dès que Firebase est réellement disponible (serveur configuré et
-/// initialisé). Faux en mode démonstration et dans les tests.
-bool get firebasePrete => Firebase.apps.isNotEmpty;
 
 Future<void> _initialiser() async {
   try {

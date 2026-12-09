@@ -10,12 +10,11 @@
 import 'dart:convert';
 
 import '../local/stockage_local.dart';
-import '../mock/mock_data.dart';
 import '../models/models.dart';
 import '../repositories/litige_repository.dart';
 
 class LitigeRepositoryStocke implements LitigeRepository {
-  LitigeRepositoryStocke(this._db, this._stockage) {
+  LitigeRepositoryStocke(this._stockage) {
     _litiges = _charger();
   }
 
@@ -23,7 +22,6 @@ class LitigeRepositoryStocke implements LitigeRepository {
   // ne sont plus reprises.
   static const _cle = 'reclamations_v2';
 
-  final MockDatabase _db;
   final StockageLocal _stockage;
 
   late List<Litige> _litiges;
@@ -119,14 +117,6 @@ class LitigeRepositoryStocke implements LitigeRepository {
     _litiges[i] = traite;
     await _sauver(_litiges);
 
-    if (decision == StatutLitige.rembourse) {
-      final j = _db.commandes.indexWhere((c) => c.id == traite.commandeId);
-      if (j != -1) {
-        _db.commandes[j] = _db.commandes[j].copyWith(
-          statutPaiement: StatutPaiement.rembourse,
-        );
-      }
-    }
     return traite;
   }
 

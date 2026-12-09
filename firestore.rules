@@ -468,6 +468,47 @@ service cloud.firestore {
     }
 
     // =====================================================
+    // NOUVEAU : SUIVI DU LIVREUR EN DIRECT
+    // Le livreur affecté écrit SA position pendant la livraison ;
+    // le client de la commande la lit (document unique, temps réel).
+    // Avant « En livraison » et après la remise : aucune position.
+    // =====================================================
+    match /suivi_livraisons/{commandeId} {
+
+      function commande() {
+        return get(
+          /databases/$(database)/documents/commandes/$(commandeId)
+        ).data;
+      }
+
+      allow create, update: if estConnecte()
+        && roleDe(request.auth.uid) == 'livreur'
+        && request.resource.data.keys().hasOnly([
+          'commandeId',
+          'livreurId',
+          'latitude',
+          'longitude',
+          'precisionMetres',
+          'misAJourLe'
+        ])
+        && request.resource.data.commandeId == commandeId
+        && request.resource.data.livreurId == request.auth.uid
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number
+        && commande().livreurId == request.auth.uid
+        && commande().statut == 'enLivraison';
+
+      // Le livreur relit sa position ; le CLIENT de la commande aussi.
+      allow get: if estConnecte()
+        && (
+          resource.data.livreurId == request.auth.uid
+          || commande().clientId == request.auth.uid
+        );
+
+      allow list, delete: if false;
+    }
+
+    // =====================================================
     // NOUVEAU : LIVREURS EN LIGNE (statut + position)
     // Chaque livreur écrit uniquement SA fiche. Seul le serveur (dispatch)
     // lit la liste de tous les livreurs.

@@ -608,4 +608,83 @@ class FirebaseCommandeRepository implements CommandeRepository {
       );
     });
   }
+
+  // ------------------------------------------------------------
+  // SUIVI EN TEMPS RÉEL (Firestore)
+  // ------------------------------------------------------------
+
+  @override
+  Stream<Commande?> suivreCommande(String id) async* {
+    await assurerFirebase();
+    yield* _commandes.doc(id).snapshots().map((document) {
+      if (!document.exists || document.data() == null) return null;
+      try {
+        return _convertir(document);
+      } catch (_) {
+        return null;
+      }
+    });
+  }
+
+  @override
+  Stream<List<Commande>> suivreCommandesDuClient(String clientId) async* {
+    await assurerFirebase();
+    await _exigerRole([Role.client]);
+
+    if (clientId != _uid) {
+      throw StateError('Accès refusé.');
+    }
+
+    yield* _commandes.where('clientId', isEqualTo: _uid).snapshots().map((
+      resultat,
+    ) {
+      final commandes = resultat.docs.map(_convertir).toList();
+      commandes.sort((a, b) => b.creeLe.compareTo(a.creeLe));
+      return commandes;
+    });
+  }
+
+  @override
+  Stream<List<Commande>> suivreCommandesDeLEtal(String etalId) async* {
+    await assurerFirebase();
+    await _exigerRole([Role.commercant]);
+
+    if (!await _estProprietaire(etalId)) {
+      throw StateError('Vous n’êtes pas propriétaire de cet étal.');
+    }
+
+    yield* _commandes.where('etalId', isEqualTo: etalId).snapshots().map((
+      resultat,
+    ) {
+      final commandes = resultat.docs.map(_convertir).toList();
+      commandes.sort((a, b) => b.creeLe.compareTo(a.creeLe));
+      return commandes;
+    });
+  }
+
+  @override
+  Stream<List<Commande>> suivreMissionsDuLivreur(String livreurId) async* {
+    await assurerFirebase();
+    await _exigerRole([Role.livreur]);
+
+    if (livreurId != _uid) {
+      throw StateError('Accès refusé.');
+    }
+
+    yield* _commandes.where('livreurId', isEqualTo: _uid).snapshots().map((
+      resultat,
+    ) {
+      final commandes = resultat.docs
+          .map(_convertir)
+          .where(
+            (commande) =>
+                commande.statut == StatutCommande.confirmee ||
+                commande.statut == StatutCommande.prete ||
+                commande.statut == StatutCommande.enLivraison,
+          )
+          .toList();
+      commandes.sort((a, b) => b.creeLe.compareTo(a.creeLe));
+      return commandes;
+    });
+  }
 }

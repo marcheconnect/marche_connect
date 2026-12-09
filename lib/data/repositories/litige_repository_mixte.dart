@@ -2,16 +2,14 @@
 //  litige_repository_mixte.dart : Firestore + enregistrement local
 //
 //  Règle de sécurité : une réclamation ne doit JAMAIS disparaître.
-//    - étal de démonstration ou hors ligne → enregistrement local ;
-//    - vrai étal et connecté            → Firestore, PUIS copie locale ;
-//    - Firestore en échec               → on garde quand même en local.
+//    - Firestore et connecté         → enregistrée, PUIS copie locale ;
+//    - Firestore en échec (réseau…)  → on garde quand même en local.
 //  Le commerçant de l'étal réunit les deux listes (sans doublons).
 // =====================================================================
 
 import '../local/litige_repository_stocke.dart';
 import '../models/models.dart';
 import 'litige_repository.dart';
-import 'repositories_mixtes.dart' show estCommandeDemo;
 
 class LitigeRepositoryMixte implements LitigeRepository {
   LitigeRepositoryMixte(this._reel, this._local);
@@ -19,24 +17,12 @@ class LitigeRepositoryMixte implements LitigeRepository {
   final LitigeRepository _reel;
   final LitigeRepositoryStocke _local;
 
-  bool _estDemo(String commandeId) =>
-      estCommandeDemo(commandeId);
-
   @override
   Future<Litige> signaler({
     required Commande commande,
     required MotifLitige motif,
     String description = '',
   }) async {
-    // Commande de démonstration (ou identifiant local) : stockage local.
-    if (_estDemo(commande.id)) {
-      return _local.signaler(
-        commande: commande,
-        motif: motif,
-        description: description,
-      );
-    }
-
     try {
       final litige = await _reel.signaler(
         commande: commande,
@@ -60,10 +46,8 @@ class LitigeRepositoryMixte implements LitigeRepository {
 
   @override
   Future<Litige?> litigeDeLaCommande(String commandeId) async {
-    if (!_estDemo(commandeId)) {
-      final reel = await _reel.litigeDeLaCommande(commandeId);
-      if (reel != null) return reel;
-    }
+    final reel = await _reel.litigeDeLaCommande(commandeId);
+    if (reel != null) return reel;
     return _local.litigeDeLaCommande(commandeId);
   }
 
@@ -100,8 +84,8 @@ class LitigeRepositoryMixte implements LitigeRepository {
     required StatutLitige decision,
     required String reponse,
   }) async {
-    // Identifiant « l-… » = réclamation de démonstration enregistrée
-    // sur l'appareil : inutile d'interroger Firestore.
+    // Identifiant « l-… » = réclamation enregistrée seulement sur cet
+    // appareil : inutile d'interroger Firestore.
     if (litigeId.startsWith('l-')) {
       return _local.traiter(
         litigeId,
@@ -126,8 +110,7 @@ class LitigeRepositoryMixte implements LitigeRepository {
       return traite;
     }
 
-    // Traitement local : met aussi à jour la commande de démonstration
-    // remboursée, pour que les chiffres restent cohérents.
+    // Traitement local (copie de secours sur l'appareil).
     return _local.traiter(
       litigeId,
       decision: decision,

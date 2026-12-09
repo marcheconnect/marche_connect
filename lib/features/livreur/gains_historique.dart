@@ -27,25 +27,25 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 import '../auth/session_provider.dart';
 
-/// Toutes mes livraisons terminées (les plus récentes d'abord).
-final historiqueLivreurProvider = FutureProvider.autoDispose<List<Commande>>((
+/// Toutes mes livraisons terminées, EN DIRECT (les plus récentes d'abord).
+final historiqueLivreurProvider = StreamProvider.autoDispose<List<Commande>>((
   ref,
-) async {
+) {
   final id = ref.watch(sessionProvider.select((u) => u?.id));
-  if (id == null) return const [];
+  if (id == null) return Stream.value(const []);
 
-  final resultat = await FirebaseFirestore.instance
+  return FirebaseFirestore.instance
       .collection('commandes')
       .where('livreurId', isEqualTo: id)
-      .get();
-
-  final liste = [
-    for (final d in resultat.docs)
-      Commande.fromJson({...d.data(), 'id': d.id}),
-  ].where((c) => c.statut == StatutCommande.livree).toList();
-
-  liste.sort((a, b) => b.creeLe.compareTo(a.creeLe));
-  return liste;
+      .snapshots()
+      .map((snapshot) {
+        final liste = [
+          for (final d in snapshot.docs)
+            Commande.fromJson({...d.data(), 'id': d.id}),
+        ].where((c) => c.statut == StatutCommande.livree).toList()
+          ..sort((a, b) => b.creeLe.compareTo(a.creeLe));
+        return liste;
+      });
 });
 
 int _total(Iterable<Commande> liste) =>

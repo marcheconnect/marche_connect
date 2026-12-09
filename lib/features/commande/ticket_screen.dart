@@ -13,8 +13,6 @@
 //  le code à 6 chiffres sert de secours si le QR est abîmé.
 // =====================================================================
 
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../core/design/mise_en_page.dart';
@@ -35,50 +33,14 @@ import 'widgets/confirmation_reception.dart';
 import 'widgets/signaler_probleme.dart';
 import 'widgets/suivi_commande.dart';
 
-class TicketScreen extends ConsumerStatefulWidget {
+class TicketScreen extends ConsumerWidget {
   const TicketScreen({super.key, required this.commandeId});
 
   /// Identifiant lu dans l'adresse /ticket/:id.
   final String commandeId;
 
-  /// Fréquence de mise à jour automatique du ticket et de la carte.
-  static const actualisation = Duration(seconds: 10);
-
   @override
-  ConsumerState<TicketScreen> createState() => _TicketScreenState();
-}
-
-class _TicketScreenState extends ConsumerState<TicketScreen> {
-  Timer? _minuteur;
-
-  String get commandeId => widget.commandeId;
-
-  @override
-  void initState() {
-    super.initState();
-    // Toutes les 10 s, tant que la commande n'est pas terminée :
-    //  - on recharge le statut → le client voit « En route » dès que le
-    //    livreur a récupéré le colis, SANS toucher l'écran ;
-    //  - pendant la livraison, on recharge aussi la position du livreur.
-    // (Avec la vraie API, une connexion WebSocket remplacera ce minuteur.)
-    _minuteur = Timer.periodic(TicketScreen.actualisation, (_) {
-      final c = ref.read(commandeProvider(commandeId)).value;
-      if (c == null || c.statut.estTerminee) return;
-      ref.invalidate(commandeProvider(commandeId));
-      if (c.statut == StatutCommande.enLivraison) {
-        ref.invalidate(positionLivreurProvider(commandeId));
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _minuteur?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final commande = ref.watch(commandeProvider(commandeId));
 
     return Scaffold(
@@ -93,13 +55,6 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
               ? context.pop()
               : context.go(Routes.mesCommandes),
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Actualiser le statut',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(commandeProvider(commandeId)),
-          ),
-        ],
       ),
       body: commande.when(
         loading: () => const Chargement(message: 'Chargement du ticket…'),
@@ -114,11 +69,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                 libelleAction: 'Mes commandes',
                 onAction: () => context.go(Routes.mesCommandes),
               )
-            : RefreshIndicator(
-                onRefresh: () =>
-                    ref.refresh(commandeProvider(commandeId).future),
-                child: _ContenuTicket(commande: c),
-              ),
+            : _ContenuTicket(commande: c),
       ),
     );
   }

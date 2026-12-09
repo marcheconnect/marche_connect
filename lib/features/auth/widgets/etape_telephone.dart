@@ -44,9 +44,6 @@ class EtapeTelephoneState extends State<EtapeTelephone> {
     text: widget.numeroInitial,
   );
 
-  /// Remplit le champ (utilisé par les comptes de démo).
-  void remplir(String numero) => _controleur.text = numero;
-
   @override
   void dispose() {
     // Toujours libérer un contrôleur quand le widget disparaît.

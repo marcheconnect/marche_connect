@@ -60,4 +60,22 @@ abstract interface class CommandeRepository {
   /// Le client confirme avoir reçu sa commande (« J'ai reçu ma commande »).
   /// La commande reste « Livrée » mais le commerçant voit la confirmation.
   Future<Commande> confirmerReception(String commandeId);
+
+  // ------------------------------------------------------------------
+  //  SUIVI EN TEMPS RÉEL
+  //  Ces flux émettent une nouvelle valeur à CHAQUE changement sur le
+  //  serveur : statut, livreur affecté, confirmation de réception…
+  // ------------------------------------------------------------------
+
+  /// Une commande, en direct (null si elle n'existe pas / pas le droit).
+  Stream<Commande?> suivreCommande(String id);
+
+  /// Commandes d'un client, en direct (la plus récente en premier).
+  Stream<List<Commande>> suivreCommandesDuClient(String clientId);
+
+  /// Commandes reçues par un étal, en direct.
+  Stream<List<Commande>> suivreCommandesDeLEtal(String etalId);
+
+  /// Missions d'un livreur (acceptées, prêtes, en route), en direct.
+  Stream<List<Commande>> suivreMissionsDuLivreur(String livreurId);
 }

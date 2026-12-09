@@ -7,8 +7,8 @@
 // =====================================================================
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:marche_connect/data/mock/mock_data.dart';
-import 'package:marche_connect/data/mock/mock_repositories.dart';
+import 'support/mock/mock_data.dart';
+import 'support/mock/mock_repositories.dart';
 import 'package:marche_connect/data/models/models.dart';
 
 void main() {

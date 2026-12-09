@@ -1,38 +1,32 @@
 ﻿// =====================================================================
-// providers.dart : POINT DE BRANCHEMENT DES DONNÉES
+//  providers.dart : POINT DE BRANCHEMENT DES DONNÉES
+//
+//  Toutes les données viennent de Firebase (Firestore / Auth) :
+//  plus aucune donnée de démonstration dans l'application.
+//  Les listes utiles (commandes, missions, positions) sont servies par
+//  des flux temps réel.
 // =====================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../models/enums.dart';
-import 'firebase_commande_repository.dart';
-import 'firebase_auth_repository.dart';
-import 'firebase_etal_repository.dart';
-import 'firebase_produit_repository.dart';
-import 'repositories_mixtes.dart';
 
 import '../local/etat_reseau.dart';
 import '../local/litige_repository_stocke.dart';
 import '../local/repositories_en_cache.dart';
 import '../local/stockage_local.dart';
 
-import '../mock/mock_data.dart';
-import '../mock/mock_repositories.dart';
-import '../mock/mock_suivi_repository.dart';
-
-import '../../features/auth/session_provider.dart';
-
 import 'auth_repository.dart';
 import 'commande_repository.dart';
 import 'etal_repository.dart';
+import 'firebase_auth_repository.dart';
+import 'firebase_commande_repository.dart';
+import 'firebase_etal_repository.dart';
 import 'firebase_litige_repository.dart';
+import 'firebase_produit_repository.dart';
+import 'firebase_suivi_repository.dart';
 import 'litige_repository.dart';
 import 'litige_repository_mixte.dart';
 import 'produit_repository.dart';
 import 'suivi_repository.dart';
-
-final mockDatabaseProvider = Provider<MockDatabase>(
-  (ref) => MockDatabase(),
-);
 
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => FirebaseAuthRepository(),
@@ -48,14 +42,9 @@ SignalerReseau _signalerReseau(Ref ref) =>
       horsLigne ? etat.horsLigne(donneesDu) : etat.enLigne();
     };
 
-/// Étals : vrais étals Firebase + étals de test, pour TOUT LE MONDE.
-/// (voir repositories_mixtes.dart ; `afficherEtalsDemo = false` pour
-/// masquer les étals de test en production)
+/// Catalogue : Firestore (cache local conservé pour le mode hors ligne).
 final etalReseauProvider = Provider<EtalRepository>(
-  (ref) => EtalRepositoryMixte(
-    FirebaseEtalRepository(),
-    MockEtalRepository(ref.watch(mockDatabaseProvider)),
-  ),
+  (ref) => FirebaseEtalRepository(),
 );
 
 final etalRepositoryProvider = Provider<EtalRepository>(
@@ -66,12 +55,8 @@ final etalRepositoryProvider = Provider<EtalRepository>(
   ),
 );
 
-/// Produits : Firebase pour les vrais étals, démo pour les étals de test.
 final produitReseauProvider = Provider<ProduitRepository>(
-  (ref) => ProduitRepositoryMixte(
-    FirebaseProduitRepository(),
-    MockProduitRepository(ref.watch(mockDatabaseProvider)),
-  ),
+  (ref) => FirebaseProduitRepository(),
 );
 
 final produitRepositoryProvider = Provider<ProduitRepository>(
@@ -82,38 +67,22 @@ final produitRepositoryProvider = Provider<ProduitRepository>(
   ),
 );
 
-final commandeRepositoryProvider = Provider<CommandeRepository>((ref) {
-  final utilisateur = ref.watch(sessionProvider);
+/// Commandes : Firestore uniquement (temps réel via les flux).
+final commandeRepositoryProvider = Provider<CommandeRepository>(
+  (ref) => FirebaseCommandeRepository(),
+);
 
-  if (utilisateur != null &&
-      (utilisateur.role == Role.client ||
-          utilisateur.role == Role.commercant ||
-          utilisateur.role == Role.livreur)) {
-    // Vrais étals → Firestore ; étals de test → démo.
-    return CommandeRepositoryMixte(
-      FirebaseCommandeRepository(),
-      MockCommandeRepository(ref.watch(mockDatabaseProvider)),
-    );
-  }
-
-  return MockCommandeRepository(ref.watch(mockDatabaseProvider));
-});
-
+/// Position du livreur pendant la livraison (temps réel).
 final suiviRepositoryProvider = Provider<SuiviRepository>(
-  (ref) => MockSuiviRepository(ref.watch(mockDatabaseProvider)),
+  (ref) => FirebaseSuiviRepository(),
 );
 
-/// Réclamations conservées sur l'appareil (Hive / IndexedDB).
+/// Réclamations conservées sur l'appareil en secours (Hive / IndexedDB).
 final litigeLocalProvider = Provider<LitigeRepositoryStocke>(
-  (ref) => LitigeRepositoryStocke(
-    ref.watch(mockDatabaseProvider),
-    ref.watch(stockageLocalProvider),
-  ),
+  (ref) => LitigeRepositoryStocke(ref.watch(stockageLocalProvider)),
 );
 
-/// Réclamations : Firestore pour les vrais étals, stockage local pour
-/// les étals de démonstration. Chaque commerçant ne voit que les
-/// réclamations de SON étal.
+/// Réclamations : Firestore, avec une copie locale si le réseau manque.
 final litigeRepositoryProvider = Provider<LitigeRepository>(
   (ref) => LitigeRepositoryMixte(
     FirebaseLitigeRepository(),

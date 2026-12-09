@@ -1,11 +1,11 @@
 // =====================================================================
 //  suivi_repository.dart : CONTRAT du suivi du livreur en direct
 //
-//  Livreur → envoyerPosition() toutes les ~10 s pendant la livraison.
-//  Client  → positionDuLivreur() pour afficher la carte sur le ticket.
+//  Livreur → envoyerPosition() à chaque déplacement pendant la livraison.
+//  Client  → suivrePosition() pour afficher la carte en TEMPS RÉEL :
+//            chaque nouvelle position du livreur arrive sans rechargement.
 //
-//  Avec la vraie API, le client pourra recevoir les positions en temps
-//  réel (WebSocket) au lieu de redemander toutes les 10 s.
+//  La position n'existe QUE pendant l'étape « En livraison ».
 // =====================================================================
 
 import '../models/models.dart';
@@ -18,4 +18,8 @@ abstract interface class SuiviRepository {
   /// Dernière position connue du livreur, ou null si la commande n'est
   /// pas en cours de livraison (vie privée) ou si rien n'a été envoyé.
   Future<PositionLivreur?> positionDuLivreur(String commandeId);
+
+  /// Flux temps réel de la position : une nouvelle valeur à chaque mise
+  /// à jour envoyée par le téléphone du livreur.
+  Stream<PositionLivreur?> suivrePosition(String commandeId);
 }

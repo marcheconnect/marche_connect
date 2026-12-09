@@ -7,10 +7,11 @@
 //   3. vide le panier et remet les options à zéro ;
 //   4. renvoie la commande créée → l'écran ouvre le ticket.
 //
-//  En démo, le paiement Mobile Money réussit toujours (mock).
-//  Avec la vraie API, l'agrégateur de paiement agréé enverra une
-//  demande de validation sur le téléphone du client (ACH-05 : aucune
-//  donnée de carte ni code secret ne passe par l'application).
+//  En attendant l'agrégateur de paiement agréé, le paiement Mobile Money
+//  est enregistré en « payé » à la création de la commande.
+//  Avec la vraie API, l'agrégateur enverra une demande de validation sur
+//  le téléphone du client (ACH-05 : aucune donnée de carte ni code secret
+//  ne passe par l'application).
 // =====================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +20,6 @@ import '../../data/models/models.dart';
 import '../../data/repositories/notifications_service.dart';
 import '../../data/repositories/points_livraison_service.dart';
 import '../../data/repositories/providers.dart';
-import '../../data/repositories/repositories_mixtes.dart';
 import '../auth/session_provider.dart';
 import '../panier/options_livraison.dart';
 import '../panier/panier_provider.dart';
@@ -79,14 +79,12 @@ class PaiementController extends Notifier<PaiementState> {
 
       // Position choisie par le client (proposition ou carte) : on la
       // garde pour que le livreur trouve l'endroit exact. Si cela échoue,
-      // la commande n'est pas bloquée. (Les commandes de démonstration
-      // restent en mémoire : rien à enregistrer.)
+      // la commande n'est pas bloquée.
       final point = options.point;
       final commune = options.commune;
       if (options.mode == ModeLivraison.livraison &&
           point != null &&
-          commune != null &&
-          !(afficherEtalsDemo && estCommandeDemo(commande.id))) {
+          commune != null) {
         await PointsLivraison.enregistrer(
           commandeId: commande.id,
           adresse: commande.adresseLivraison ?? options.adresse,

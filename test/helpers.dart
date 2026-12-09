@@ -15,13 +15,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:marche_connect/data/mock/mock_data.dart';
-import 'package:marche_connect/data/mock/mock_repositories.dart';
-import 'package:marche_connect/data/mock/mock_suivi_repository.dart';
 import 'package:marche_connect/data/local/stockage_local.dart';
 import 'package:marche_connect/data/repositories/providers.dart';
 import 'package:marche_connect/features/legal/consentement_provider.dart';
 import 'package:marche_connect/main.dart';
+
+import 'support/mock/mock_data.dart';
+import 'support/mock/mock_repositories.dart';
+import 'support/mock/mock_suivi_repository.dart';
+
+/// Accès direct à la base de test (remplacé dans conteneurDeTest).
+final mockDatabaseProvider = Provider<MockDatabase>(
+  (ref) => throw UnimplementedError('À remplacer par conteneurDeTest().'),
+);
 
 /// `autres` : remplacements supplémentaires propres à un test
 /// (ex. une fausse source GPS).

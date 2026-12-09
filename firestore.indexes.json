@@ -1,4 +1,21 @@
 {
-  "indexes": [],
+  "indexes": [
+    {
+      "collectionGroup": "litiges",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "commandeId", "order": "ASCENDING" },
+        { "fieldPath": "auteurId", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "positions_livraison",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "adresse", "order": "ASCENDING" },
+        { "fieldPath": "commune", "order": "ASCENDING" }
+      ]
+    }
+  ],
   "fieldOverrides": []
 }

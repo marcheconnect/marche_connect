@@ -1,11 +1,9 @@
 // =====================================================================
 //  source_position.dart : D'OÙ VIENT la position du livreur ?
 //
-//  Deux sources possibles, même contrat :
-//   - SourceGps     : le vrai GPS du téléphone (paquet geolocator).
-//                     Demande l'autorisation la première fois.
-//   - SourceSimulee : un trajet fictif Adjamé → Cocody, pour la démo
-//                     et pour tester sur ordinateur sans GPS.
+//  Une seule source : le VRAI GPS du téléphone (paquet geolocator).
+//  IL N'Y A AUCUN TRAJET SIMULÉ : sans GPS, le partage s'arrête et le
+//  livreur est invité à activer la localisation.
 // =====================================================================
 
 import 'dart:async';
@@ -75,53 +73,11 @@ class SourceGps implements SourcePosition {
 }
 
 // ---------------------------------------------------------------------
-//  TRAJET SIMULÉ (démo)
-// ---------------------------------------------------------------------
-class SourceSimulee implements SourcePosition {
-  const SourceSimulee({this.intervalle = const Duration(seconds: 5)});
-
-  final Duration intervalle;
-
-  // Grand marché d'Adjamé → Cocody Angré (coordonnées approximatives).
-  static const _depart = (5.3640, -4.0230);
-  static const _arrivee = (5.3970, -3.9880);
-  static const _etapes = 40;
-
-  @override
-  Stream<Coordonnees> suivre() async* {
-    for (var i = 0; i <= _etapes; i++) {
-      final t = i / _etapes; // de 0 (départ) à 1 (arrivée)
-      yield Coordonnees(
-        _depart.$1 + (_arrivee.$1 - _depart.$1) * t,
-        _depart.$2 + (_arrivee.$2 - _depart.$2) * t,
-        precisionMetres: 10,
-      );
-      await Future<void>.delayed(intervalle);
-    }
-  }
-}
-
-// ---------------------------------------------------------------------
-//  PROVIDERS
+//  PROVIDER
 // ---------------------------------------------------------------------
 
-/// Interrupteur « Simuler le trajet (démo) » de l'espace livreur.
-class SimulationPositionNotifier extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void basculer() => state = !state;
-}
-
-final simulationPositionProvider =
-    NotifierProvider<SimulationPositionNotifier, bool>(
-      SimulationPositionNotifier.new,
-    );
-
-/// La source utilisée : GPS, ou trajet simulé si l'interrupteur est activé.
+/// La source utilisée : le GPS du téléphone.
 /// Les tests remplacent ce provider par une fausse source.
 final sourcePositionProvider = Provider<SourcePosition>(
-  (ref) => ref.watch(simulationPositionProvider)
-      ? const SourceSimulee()
-      : const SourceGps(),
+  (ref) => const SourceGps(),
 );
